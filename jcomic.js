@@ -14,11 +14,16 @@
  * S3 预签名 URL (X-Amz-Expires=60, 60 秒内有效)。图域要求带 jcomic_access cookie,
  * 该 cookie 由阅读页响应 Set-Cookie 下发并由运行时 cookie jar 自动保存; onImageLoad
  * 必须显式带上它, 否则图域一律 403。旧的 data-locked 解码保留作兜底。
+ *
+ * 2026-12-02 改版: 列表与阅读页的 src / data-src 切为 img.jcomic.net 无签名直链
+ * (实测多部作品返回 404 NoSuchKey XML), 原可用的 images.jcomic.net S3 预签名 URL
+ * 分别移至前 3 张图的 onerror="...this.src='...'" 与第 4 张起懒加载图的 data-fallback。
+ * 优先提取 data-fallback / onerror 签名链并反转义 &amp;, 再兜底 data-src / src。
  */
 class Jcomic extends ComicSource {
   name = "JComic";
   key = "jcomic";
-  version = "1.1.0";
+  version = "1.1.1";
   minAppVersion = "1.0.0";
   url = "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/jcomic.js";
 
@@ -40,6 +45,43 @@ class Jcomic extends ComicSource {
     }
   }
 
+  static decodeHtmlUrl(raw) {
+    return (raw || "").replace(/&amp;/g, "&").trim();
+  }
+
+  static extractImageUrl(img) {
+    if (!img || !img.attributes) return "";
+    let fallback = Jcomic.decodeHtmlUrl(img.attributes["data-fallback"]);
+    if (/^https?:/i.test(fallback)) return fallback;
+
+    let onerror = img.attributes["onerror"] || "";
+    let m = onerror.match(/this\.src\s*=\s*['"]([^'"]+)['"]/i);
+    if (m) {
+      let errUrl = Jcomic.decodeHtmlUrl(m[1]);
+      if (/^https?:/i.test(errUrl)) return errUrl;
+    }
+
+    let primary = Jcomic.decodeHtmlUrl(img.attributes["data-src"] || img.attributes["src"]);
+    return /^https?:/i.test(primary) ? primary : "";
+  }
+
+  static async buildImageHeaders() {
+    let headers = {
+      Referer: Jcomic.baseUrl + "/",
+      "User-Agent": Jcomic.headers["User-Agent"],
+    };
+    // 图域 (images.jcomic.net) 只认带 jcomic_access cookie 的请求; cookie 由页面响应
+    // 的 Set-Cookie 写入运行时 cookie jar, 这里读出来显式带给图片请求。
+    try {
+      let cookies = await Network.getCookies(Jcomic.baseUrl);
+      let access = (cookies || []).filter((c) => c && c.name === "jcomic_access");
+      if (access.length > 0) {
+        headers["Cookie"] = access.map((c) => `${c.name}=${c.value}`).join("; ");
+      }
+    } catch (_) { /* 读 cookie 失败时照旧发请求, 由图片状态暴露问题 */ }
+    return headers;
+  }
+
   static parseList(document) {
     let comics = [];
     let seen = {};
@@ -57,8 +99,7 @@ class Jcomic extends ComicSource {
       if (!title) continue;
       seen[id] = true;
       let img = a.querySelector("img");
-      let cover = "";
-      if (img) cover = img.attributes["data-src"] || img.attributes["src"] || "";
+      let cover = Jcomic.extractImageUrl(img);
       comics.push(new Comic({ id, title, cover: Jcomic.abs(cover) }));
     }
     return comics;
@@ -110,9 +151,8 @@ class Jcomic extends ComicSource {
       if (!title) {
         title = ((body.match(/<title[^>]*>([^<]+)/i) || [])[1] || id).trim();
       }
-      let coverEl = document.querySelector("img");
-      let cover = "";
-      if (coverEl) cover = coverEl.attributes["data-src"] || coverEl.attributes["src"] || "";
+      let coverEl = document.querySelector("img.jcomic-img") || document.querySelector("img");
+      let cover = Jcomic.extractImageUrl(coverEl);
 
       // 单本画廊: 单章指向自身
       let chapters = new Map();
@@ -137,8 +177,8 @@ class Jcomic extends ComicSource {
       // 2026-11 改版: 阅读页直接内联 S3 预签名直链 (src 或 data-src), 走 img.jcomic-img
       let document = new HtmlDocument(body);
       for (let img of document.querySelectorAll("img.jcomic-img")) {
-        let u = img.attributes["data-src"] || img.attributes["src"] || "";
-        if (/^https?:/i.test(u) && images.indexOf(u) === -1) images.push(u);
+        let u = Jcomic.extractImageUrl(img);
+        if (u && images.indexOf(u) === -1) images.push(u);
       }
       document.dispose();
 
@@ -161,21 +201,14 @@ class Jcomic extends ComicSource {
     },
 
     onImageLoad: async (url, comicId, epId) => {
-      let headers = {
-        Referer: Jcomic.baseUrl + "/",
-        "User-Agent": Jcomic.headers["User-Agent"],
-      };
-      // 图域 (images.jcomic.net) 只认带 jcomic_access cookie 的请求; cookie 由阅读页
-      // 的 Set-Cookie 写入运行时 cookie jar, 这里读出来显式带给图片请求。
-      try {
-        let cookies = await Network.getCookies(Jcomic.baseUrl);
-        let access = (cookies || []).filter((c) => c && c.name === "jcomic_access");
-        if (access.length > 0) {
-          headers["Cookie"] = access.map((c) => `${c.name}=${c.value}`).join("; ");
-        }
-      } catch (_) { /* 读 cookie 失败时照旧发请求, 由图片状态暴露问题 */ }
       return {
-        headers: headers,
+        headers: await Jcomic.buildImageHeaders(),
+      };
+    },
+
+    onThumbnailLoad: async (url) => {
+      return {
+        headers: await Jcomic.buildImageHeaders(),
       };
     },
   };

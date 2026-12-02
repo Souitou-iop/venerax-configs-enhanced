@@ -210,6 +210,58 @@ class HealthProbeTests(unittest.TestCase):
         self.assertEqual(result["evidence"], [])
         self.assertIn("cloud-vendor", result["error"])
 
+    def test_zaimanhua_falls_back_when_first_comic_returns_404_nosuchkey(self):
+        """首本新更漫画 CDN 404 时顺位回退下一本, 全部失败才判 ERROR。"""
+        fake_jpeg = b"\xff\xd8\xff\xe0" + b"0" * 64
+        responses = [
+            (200, json.dumps({"data": [{"comic_id": 89692}, {"comic_id": 86003}]}).encode(), 50),
+            (200, json.dumps({"data": {"data": {"chapters": [{"data": [{"chapter_id": 101}]}]}}}).encode(), 50),
+            (200, json.dumps({"data": {"data": {"page_url_hd": ["https://images.zaimanhua.com/bad.jpg"]}}}).encode(), 50),
+            (404, b'{"Code":"NoSuchKey"}', 50),
+            (200, json.dumps({"data": {"data": {"chapters": [{"data": [{"chapter_id": 202}]}]}}}).encode(), 50),
+            (200, json.dumps({"data": {"data": {"page_url_hd": ["https://images.zaimanhua.com/ok.jpg"]}}}).encode(), 50),
+            (200, fake_jpeg, 45),
+        ]
+        original_request = MODULE.http_req
+
+        def _fake_request(url, **kwargs):
+            return responses.pop(0)
+
+        try:
+            MODULE.http_req = _fake_request
+            res = MODULE.e2e_zaimanhua()
+        finally:
+            MODULE.http_req = original_request
+
+        self.assertEqual(res["verdict"], "OK_CONTENT")
+        self.assertEqual(res["latency_ms"], 45)
+        self.assertFalse(responses)
+
+    def test_zaimanhua_errors_when_all_candidate_comics_fail(self):
+        responses = [
+            (200, json.dumps({"data": [{"comic_id": 1}, {"comic_id": 2}]}).encode(), 50),
+            (200, json.dumps({"data": {"data": {"chapters": [{"data": [{"chapter_id": 11}]}]}}}).encode(), 50),
+            (200, json.dumps({"data": {"data": {"page_url_hd": ["https://images.zaimanhua.com/1.jpg"]}}}).encode(), 50),
+            (404, b'{"Code":"NoSuchKey"}', 50),
+            (200, json.dumps({"data": {"data": {"chapters": [{"data": [{"chapter_id": 22}]}]}}}).encode(), 50),
+            (200, json.dumps({"data": {"data": {"page_url_hd": ["https://images.zaimanhua.com/2.jpg"]}}}).encode(), 50),
+            (404, b'{"Code":"NoSuchKey"}', 50),
+        ]
+        original_request = MODULE.http_req
+
+        def _fake_request(url, **kwargs):
+            return responses.pop(0)
+
+        try:
+            MODULE.http_req = _fake_request
+            res = MODULE.e2e_zaimanhua()
+        finally:
+            MODULE.http_req = original_request
+
+        self.assertEqual(res["verdict"], "ERROR")
+        self.assertIn("comic=2", res["detail"])
+        self.assertFalse(responses)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -9,6 +9,13 @@
 - 不要移动或删除这些 Tag；Komiic 的订阅直链依赖其不可变性。
 - GitHub Releases 仅用于阶段性里程碑公告，不替代本文件。
 
+## 2026-12-02
+
+- **JComic (`jcomic.js` v1.1.1)：提取 `data-fallback` / `onerror` 签名直链，修复全量 404**：站点把 `src` / `data-src` 切为无签名 `img.jcomic.net/...`（实测返回 404 `NoSuchKey` XML），将可用 `images.jcomic.net` S3 预签名 URL 移至前 3 张图与列表封面的 `onerror` 及第 4 张起懒加载图的 `data-fallback`。新增 `extractImageUrl` 优先提取 `data-fallback` / `onerror` 并反转义 `&amp;`，再兜底 `data-src` / `src`；新增 `onThumbnailLoad` 统一带上 `jcomic_access` cookie。`index.json` 同步 `1.1.1`。
+- **优酷漫画 (`ykmh.js` v1.0.1)：修复 `Network.get` 传参格式并兼容冷启动 Cookie 跳转**：`loadInfo` / `loadEp` 原将 `headers` 多包了一层 `{ headers: ... }`，现修正为扁平请求头对象；新增 `fetchPage` 在遇到站点冷启动 `403` + `Set-Cookie` + `window.location.href` 刷新页时自动带 Cookie 重试一次。`index.json` 同步 `1.0.1`。
+- **VSA 运行时 (`scripts/vsa/runtime.py`)：修复 `CmdResult.json` 在多行 `stdout` 下返回 `None`**：当图源在 `loadInfo`/`loadEp` 等阶段打印 `console.log` 时，`vsa_runner` 的 `stdout` 会先输出日志行再输出末尾 JSON 载荷；`RunnerContext` 已将其解析至 `payload`，现令 `CmdResult.json` 优先返回已解析的 `payload`，避免 `chain.py` 误判为「章节为空」。
+- **探针 (`scripts/e2e_health_check.py`)：`e2e_zaimanhua` 增加前 3 本更新顺位回退**：避免列表第 1 位单本上游 `NoSuchKey` 404（如 `89692`）导致整源误告警；若前 3 本均失败仍报 `ERROR`。
+
 ## 2026-11-24
 
 - **JComic (`jcomic.js` v1.1.0)：站点改版后取图链路重写，修复 VSA 每日 FAIL**：`jcomic.net` 阅读页已不再输出 `data-locked` 编码，改为直接内联 `images.jcomic.net` 的 S3 预签名直链（`X-Amz-Expires=60`）。图域要求请求同时带 `jcomic_access` cookie 与 `Referer`，否则一律 Cloudflare 403；该 cookie 由阅读页响应 `Set-Cookie` 下发，运行时 cookie jar 会自动保存。改动：`loadEp` 优先解析 `img.jcomic-img` 的 `src`/`data-src`，旧 `data-locked` 反转 base64 保留为兜底；`onImageLoad` 改为 async，从 `Network.getCookies` 读出 `jcomic_access` 显式带给图片请求（读不到时照常发请求，不吞错）。`index.json` 同步 1.1.0。验证：VSA live 单源 PASS（2/2 张 JPEG 解码通过）；离线判定矩阵 17/17、`--check-coverage` 全源纳管 0 问题；全量离线回归无新增 FAIL。

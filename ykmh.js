@@ -2,12 +2,21 @@
 class YKMHSource extends ComicSource {
     name = "优酷漫画"
     key = "ykmh"
-    version = "1.0.0"
+    version = "1.0.1"
     minAppVersion = "1.4.0"
     url = "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/ykmh.js"
 
     get baseUrl() {
         return "https://www.ykmh.net";
+    }
+
+    static async fetchPage(url, headers) {
+        let res = await Network.get(url, headers);
+        // 站点冷启动常先回 403 + Set-Cookie + window.location.href 刷新页，重试一次带出 cookie
+        if (res.status === 403 && typeof res.body === 'string' && res.body.indexOf('window.location.href') !== -1) {
+            res = await Network.get(url, headers);
+        }
+        return res;
     }
 
     explore = [
@@ -16,7 +25,7 @@ class YKMHSource extends ComicSource {
             type: "multiPartPage",
 
             load: async (page) => {
-                let res = await Network.get("https://www.ykmh.net")
+                let res = await YKMHSource.fetchPage("https://www.ykmh.net")
 
                 if (res.status !== 200) {
                     throw `Invalid status code: ${res.status}`
@@ -310,7 +319,7 @@ class YKMHSource extends ComicSource {
                 url = `https://www.ykmh.net/list/${param}/${sort}/${page}/`;
             }
 
-            let res = await Network.get(url);
+            let res = await YKMHSource.fetchPage(url);
 
             if (res.status !== 200) {
                 throw `Invalid status code: ${res.status}`;
@@ -382,7 +391,7 @@ class YKMHSource extends ComicSource {
                 url = `https://www.ykmh.net/search/?keywords=${encodedKeyword}`;
             }
             
-            let res = await Network.get(url);
+            let res = await YKMHSource.fetchPage(url);
             if (res.status !== 200) {
                 throw `Request Error: ${res.status}`;
             }
@@ -454,10 +463,8 @@ class YKMHSource extends ComicSource {
                 targetUrl += '/';
             }
 
-            let res = await Network.get(targetUrl, {
-                headers: {
-                    'User-Agent': 'Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Mobile Safari/537.36 Edg/139.0.0.0'
-                }
+            let res = await YKMHSource.fetchPage(targetUrl, {
+                'User-Agent': 'Mozilla/5.0 (Linux; Android 6.0; Nexus 5 Build/MRA58N) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/139.0.0.0 Mobile Safari/537.36 Edg/139.0.0.0'
             });
             if (res.status !== 200) {
                 throw `请求失败，状态码: ${res.status}，URL: ${targetUrl}`;
@@ -794,10 +801,8 @@ class YKMHSource extends ComicSource {
             } else if (chapterUrl.startsWith('https://www.ykmh.net/')) {
                 chapterUrl = chapterUrl.replace('https://www.ykmh.net/', 'https://m.ykmh.net/');
             }
-            let res = await Network.get(chapterUrl, {
-                headers: {
-                    'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 14_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.0 Mobile/15E148 Safari/604.1'
-                }
+            let res = await YKMHSource.fetchPage(chapterUrl, {
+                'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 14_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/14.0 Mobile/15E148 Safari/604.1'
             });
             if (res.status !== 200) {
                 throw `请求章节失败，状态码: ${res.status}`;

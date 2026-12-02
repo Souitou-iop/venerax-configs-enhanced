@@ -169,6 +169,19 @@ class DiagnoseTests(unittest.TestCase):
             with self.assertRaises(DiagnoseInputError):
                 load_report(path)
 
+    def test_cmd_result_json_prefers_payload_when_stdout_has_console_logs(self):
+        from scripts.vsa.runtime import CmdResult
+
+        res = CmdResult(
+            ok=True,
+            exit_code=0,
+            stdout='解析到作者:\n{"ok": true, "data": {"chapters": {"1": "ch1"}}}',
+            stderr="",
+            elapsed_ms=10,
+            payload={"ok": True, "data": {"chapters": {"1": "ch1"}}},
+        )
+        self.assertEqual(res.json["data"]["chapters"], {"1": "ch1"})
+
 
 if __name__ == "__main__":
     unittest.main()

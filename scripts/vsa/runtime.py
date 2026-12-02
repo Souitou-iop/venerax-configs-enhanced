@@ -42,6 +42,8 @@ class CmdResult:
 
     @property
     def json(self):
+        if self.payload:
+            return self.payload
         try:
             return json.loads(self.stdout)
         except (json.JSONDecodeError, ValueError):

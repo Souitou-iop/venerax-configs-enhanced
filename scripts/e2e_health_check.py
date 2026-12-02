@@ -1026,7 +1026,7 @@ def e2e_rumanhua():
 
 def e2e_zaimanhua():
     """再漫画：官方 JSON API (v4api.zaimanhua.com)。
-    链路: 更新列表 → 详情(data.data.chapters 分组结构) → 章节图片(page_url_hd/page_url) → 下载图片字节。"""
+    链路: 更新列表(前 3 本顺位回退) → 详情(data.data.chapters 分组结构) → 章节图片(page_url_hd/page_url) → 下载图片字节。"""
     steps = []
     h = {"User-Agent": "Mozilla/5.0 (Linux; Android) Mobile"}
     code, body, ms = http_req("https://v4api.zaimanhua.com/app/v1/comic/update/list/0/1",
@@ -1034,69 +1034,80 @@ def e2e_zaimanhua():
     steps.append(f"更新列表 → HTTP {code} ({ms}ms)")
     if code != 200:
         return result('DOWN' if code == 'ERR' else 'BLOCKED', 'content', code=code, steps=steps)
-    cid = None
+    cids = []
     try:
-        item = json_body(body)["data"][0]
-        cid = item.get("comic_id") or item.get("id")
+        for item in (json_body(body).get("data") or [])[:3]:
+            cid = item.get("comic_id") or item.get("id")
+            if cid and cid not in cids:
+                cids.append(cid)
     except Exception:
         pass
-    if not cid:
+    if not cids:
         return result('ERROR', 'content', detail="列表结构异常", steps=steps)
 
-    code, body, ms = http_req(f"https://v4api.zaimanhua.com/app/v1/comic/detail/{cid}?channel=android",
-                              headers=h, timeout=12)
-    steps.append(f"详情 comic={cid} → HTTP {code} ({ms}ms)")
-    ep = None
-    if code == 200:
-        d = json_body(body)
-        try:
-            groups = d["data"]["data"]["chapters"] or []
-            if groups and groups[0].get("data"):
-                ep = groups[0]["data"][0]["chapter_id"]
-        except Exception:
-            pass
-    if not ep:
-        return result('ERROR', 'content', detail="详情无章节（结构异常或该作无章节）", steps=steps)
+    last_code = None
+    last_detail = "列表结构异常"
+    for cid in cids:
+        code, body, ms = http_req(f"https://v4api.zaimanhua.com/app/v1/comic/detail/{cid}?channel=android",
+                                  headers=h, timeout=12)
+        steps.append(f"详情 comic={cid} → HTTP {code} ({ms}ms)")
+        ep = None
+        if code == 200:
+            d = json_body(body)
+            try:
+                groups = d["data"]["data"]["chapters"] or []
+                if groups and groups[0].get("data"):
+                    ep = groups[0]["data"][0]["chapter_id"]
+            except Exception:
+                pass
+        if not ep:
+            last_code = code
+            last_detail = f"comic={cid} 详情无章节（结构异常或该作无章节）"
+            continue
 
-    code, body, ms = http_req(f"https://v4api.zaimanhua.com/app/v1/comic/chapter/{cid}/{ep}",
-                              headers=h, timeout=12)
-    steps.append(f"章节图片接口 → HTTP {code} ({ms}ms)")
-    image_urls = []
-    if code == 200:
-        d = json_body(body)
-        try:
-            dd = d["data"]["data"]
-            # CDN 偶发只坏一张图；合并高清/普通列表并验证前五张，避免单点误报。
-            for url in (dd.get("page_url_hd") or []) + (dd.get("page_url") or []):
-                if url and url not in image_urls:
-                    image_urls.append(url)
-        except Exception:
-            pass
-    if not image_urls:
-        return result('ERROR', 'content', detail="章节无图片 URL", steps=steps)
+        code, body, ms = http_req(f"https://v4api.zaimanhua.com/app/v1/comic/chapter/{cid}/{ep}",
+                                  headers=h, timeout=12)
+        steps.append(f"章节图片接口 comic={cid} ep={ep} → HTTP {code} ({ms}ms)")
+        image_urls = []
+        if code == 200:
+            d = json_body(body)
+            try:
+                dd = d["data"]["data"]
+                # CDN 偶发只坏一张图；合并高清/普通列表并验证前五张，避免单点误报。
+                for url in (dd.get("page_url_hd") or []) + (dd.get("page_url") or []):
+                    if url and url not in image_urls:
+                        image_urls.append(url)
+            except Exception:
+                pass
+        if not image_urls:
+            last_code = code
+            last_detail = f"comic={cid} 章节无图片 URL"
+            continue
 
-    candidates = image_urls[:5]
-    failures = []
-    for index, img_url in enumerate(candidates, 1):
-        code, body, ms = http_req(
-            img_url,
-            headers={"User-Agent": "Mozilla/5.0", "Referer": "https://www.zaimanhua.com/"},
-            timeout=15,
-        )
-        kind = img_magic(body)
-        steps.append(
-            f"下载图片[{index}/{len(candidates)}] → HTTP {code}, {len(body)} 字节 ({ms}ms), 识别 {kind or '非图片'}"
-        )
-        if code == 200 and kind in ("JPEG", "PNG", "WebP", "GIF", "AVIF"):
-            return result('OK_CONTENT', 'content', latency=ms, code=200,
-                          detail=f"端到端成功: 第 {index} 张图片 {len(body)} 字节 {kind}", steps=steps)
-        failures.append(f"{code}/{kind or '非图片'}")
+        candidates = image_urls[:5]
+        failures = []
+        for index, img_url in enumerate(candidates, 1):
+            code, body, ms = http_req(
+                img_url,
+                headers={"User-Agent": "Mozilla/5.0", "Referer": "https://www.zaimanhua.com/"},
+                timeout=15,
+            )
+            kind = img_magic(body)
+            steps.append(
+                f"下载图片[{index}/{len(candidates)}] → HTTP {code}, {len(body)} 字节 ({ms}ms), 识别 {kind or '非图片'}"
+            )
+            if code == 200 and kind in ("JPEG", "PNG", "WebP", "GIF", "AVIF"):
+                return result('OK_CONTENT', 'content', latency=ms, code=200,
+                              detail=f"端到端成功: 第 {index} 张图片 {len(body)} 字节 {kind}", steps=steps)
+            failures.append(f"{code}/{kind or '非图片'}")
+        last_code = code
+        last_detail = f"comic={cid} 前 {len(candidates)} 张图片链路均失败 ({', '.join(failures)})"
 
     return result(
         'ERROR',
         'content',
-        code=code,
-        detail=f"前 {len(candidates)} 张图片链路均失败 ({', '.join(failures)})",
+        code=last_code,
+        detail=last_detail,
         steps=steps,
     )
 
