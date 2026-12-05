@@ -106,7 +106,7 @@ sources:
     - err: timed out
     - err: unexpected token
     - err: Errno 111
-    blocked_reason: 图域拦机房 IP(403 HTML); 命中即归 BLOCKED, 验收通过时仍 PASS
+    blocked_reason: 新站 rumanhua2.com 仅 HTTP; 图域若拦机房 IP 则归 BLOCKED, 验收通过时仍 PASS
   mkzhan:
     entry: explore
     explore_index: 0

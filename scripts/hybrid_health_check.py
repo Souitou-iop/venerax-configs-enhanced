@@ -186,12 +186,12 @@ PROBES = {
     },
     'rumanhua': {
         'name': '如漫画',
-        'url': 'https://www.rumanhua.org/category/tags/2654',
+        'url': 'http://www.rumanhua2.com/',
         'method': 'GET',
-        'headers': {'User-Agent': 'Mozilla/5.0', 'Referer': 'https://www.rumanhua.org/'},
+        'headers': {'User-Agent': 'Mozilla/5.0', 'Referer': 'http://www.rumanhua2.com/'},
         'data': None,
         'line_opts': '如漫画主站 / 图片 CDN',
-        'advice': '• 公开内容免登录；站点搜索接口当前不稳定，探针使用分类入口。'
+        'advice': '• 2026-12-05 起旧域名已失效，站点迁移到 rumanhua2.com；公开内容免登录。'
     },
     'ccc': {
         'name': 'CCC追漫台',
@@ -249,8 +249,8 @@ PROBES['hot_manga']['headers'].update({
     'Accept': 'application/json', 'webp': '1', 'platform': '3',
     'version': '2024.04.28', 'X-Requested-With': 'com.manga2020.app',
 })
-PROBES['rumanhua']['url'] = 'https://www.rumanhua.org/category/order/addtime'
-PROBES['rumanhua']['advice'] = '公开正文已验证；使用更新/分类入口，搜索尚未实现。'
+PROBES['rumanhua']['url'] = 'http://www.rumanhua2.com/'
+PROBES['rumanhua']['advice'] = '旧域名已下线并迁移到 rumanhua2.com；Layer1 使用数据级结构探针，图片字节由 VSA 覆盖。'
 
 def get_pica_headers():
     path = "init"

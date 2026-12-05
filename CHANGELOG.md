@@ -9,6 +9,12 @@
 - 不要移动或删除这些 Tag；Komiic 的订阅直链依赖其不可变性。
 - GitHub Releases 仅用于阶段性里程碑公告，不替代本文件。
 
+## 2026-12-05
+
+- **如漫画 (`rumanhua.js` v2.0.0)：旧域名下线，迁移到 `rumanhua2.com`**：`www.rumanhua.org` 已全球 `NXDOMAIN`，新站首页与章节结构均改版（漫画页 `/{id}/`、章节页 `/{comic}/{chapter}.html`，章节图片列表由站点 `all2.js` 解密）。源改为新站真实链路：探索、搜索、详情、章节与图片加载均可用；执行站点解码脚本时临时屏蔽 `Network` / `sendMessage` / `UI`，降低第三方脚本外联风险；评论接口暂未适配。验证：VSA runner 探索 65 部、详情 635 话、章节 43 图、`2/2` 图片解码通过。
+- **探针 (`scripts/e2e_health_check.py`, `scripts/hybrid_health_check.py`)：如漫画 Layer1 改为数据级**：新站图片字节依赖站点脚本解密，Layer1 改为校验首页→详情→章节结构与解密载荷（`secretData` / `all2.js`），完整图片字节仍由 Layer2 VSA 真实源覆盖；避免已迁移站点继续按旧域名误报。
+- **Issue #16 状态**：如漫画已恢复；51漫画（`m.51manga.com` 443 拒绝连接）与布卡漫画（`www.bukamh.com` TCP 超时）仍为站点侧故障，暂无代码可修，继续观察。
+
 ## 2026-12-02
 
 - **JComic (`jcomic.js` v1.1.1)：提取 `data-fallback` / `onerror` 签名直链，修复全量 404**：站点把 `src` / `data-src` 切为无签名 `img.jcomic.net/...`（实测返回 404 `NoSuchKey` XML），将可用 `images.jcomic.net` S3 预签名 URL 移至前 3 张图与列表封面的 `onerror` 及第 4 张起懒加载图的 `data-fallback`。新增 `extractImageUrl` 优先提取 `data-fallback` / `onerror` 并反转义 `&amp;`，再兜底 `data-src` / `src`；新增 `onThumbnailLoad` 统一带上 `jcomic_access` cookie。`index.json` 同步 `1.1.1`。

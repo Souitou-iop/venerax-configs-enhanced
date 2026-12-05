@@ -1016,12 +1016,49 @@ def e2e_manga51():
     )
 
 
-def e2e_rumanhua():
-    return e2e_html_aes_source(
-        '如漫画', 'https://www.rumanhua.org/category/order/addtime',
-        'https://www.rumanhua.org', r'/news/[0-9]+', r'/show/[A-Za-z0-9]+\.html',
-        search_headers={"User-Agent": UA_BROWSER, "Referer": "https://www.rumanhua.org/"},
-    )
+def e2e_rumanhua_data():
+    """如漫画新站 rumanhua2.com：Layer1 校验列表/详情/章节结构与解密载荷。
+
+    章节图片由站点 all2.js 解密，图片字节的完整验收由 Layer2 VSA 真实源覆盖。
+    """
+    steps = []
+    base = 'http://www.rumanhua2.com'
+    h = {"User-Agent": UA_BROWSER, "Referer": base + "/"}
+    code, body, ms = http_req(base + '/', headers=h, timeout=15)
+    steps.append(f"首页 → HTTP {code} ({ms}ms)")
+    if code != 200:
+        return result('DOWN' if code == 'ERR' else 'ERROR', 'data', code=code, steps=steps)
+    html = body.decode('utf-8', 'ignore')
+    if '如漫画' not in html:
+        return result('ERROR', 'data', detail="首页结构异常", steps=steps)
+
+    comics = re.findall(r'href="(/[A-Za-z0-9_-]{6,10}/)"', html)
+    if not comics:
+        return result('ERROR', 'data', detail="首页无漫画链接", steps=steps)
+    comic = comics[0]
+
+    code, body, ms = http_req(base + comic, headers=h, timeout=15)
+    steps.append(f"详情 {comic} → HTTP {code} ({ms}ms)")
+    if code != 200:
+        return result('ERROR', 'data', code=code, detail="详情请求失败", steps=steps)
+    html = body.decode('utf-8', 'ignore')
+    chapters = re.findall(r'href="(' + re.escape(comic) + r'[A-Za-z0-9_-]+\.html)"', html)
+    if not chapters:
+        chapters = re.findall(r'href="(/[A-Za-z0-9_-]{6,10}/[A-Za-z0-9_-]+\.html)"', html)
+    if not chapters:
+        return result('ERROR', 'data', detail="详情无章节链接", steps=steps)
+    chapter = chapters[0]
+
+    code, body, ms = http_req(base + chapter, headers=h, timeout=15)
+    steps.append(f"章节 {chapter} → HTTP {code} ({ms}ms)")
+    if code != 200:
+        return result('ERROR', 'data', code=code, detail="章节请求失败", steps=steps)
+    html = body.decode('utf-8', 'ignore')
+    if 'secretData' not in html or 'all2.js' not in html:
+        return result('ERROR', 'data', detail="章节缺少解密载荷/脚本", steps=steps)
+
+    return result('OK_DATA', 'data', latency=ms, code=200,
+                  detail="列表/详情/章节结构与解密载荷正常 (图片字节由 VSA 覆盖)", steps=steps)
 
 
 def e2e_zaimanhua():
@@ -1613,9 +1650,8 @@ CONTENT_PROBES = {
     'comic_walker': e2e_comic_walker,
     'ManHuaGui': e2e_manhuagui,
     'manga51': e2e_manga51,
-    'rumanhua': e2e_rumanhua,
 }
-DATA_PROBES = {'picacg': e2e_picacg, 'jm': e2e_jm, 'ccc': e2e_ccc}
+DATA_PROBES = {'picacg': e2e_picacg, 'jm': e2e_jm, 'ccc': e2e_ccc, 'rumanhua': e2e_rumanhua_data}
 
 
 def run_overseas():

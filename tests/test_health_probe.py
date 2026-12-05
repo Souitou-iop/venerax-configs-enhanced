@@ -262,6 +262,50 @@ class HealthProbeTests(unittest.TestCase):
         self.assertIn("comic=2", res["detail"])
         self.assertFalse(responses)
 
+    def test_rumanhua_data_probe_ok(self):
+        responses = [
+            (200, b'<html><title>\xe5\xa6\x82\xe6\xbc\xab\xe7\x94\xbb</title><a href="/Abc1234/">x</a></html>', 100),
+            (200, b'<a href="/Abc1234/Chap1.html">\xe7\xac\xac1\xe8\xaf\x9d</a>', 120),
+            (200, b'<input id="secretData" value="deadbeef"><script src="/static/js/all2.js?v=2.3"></script>', 80),
+        ]
+        original_request = MODULE.http_req
+
+        def _fake_request(url, **kwargs):
+            return responses.pop(0)
+
+        try:
+            MODULE.http_req = _fake_request
+            res = MODULE.e2e_rumanhua_data()
+        finally:
+            MODULE.http_req = original_request
+
+        self.assertEqual(res["verdict"], "OK_DATA")
+        self.assertEqual(res["tier"], "data")
+        self.assertIn("图片字节由 VSA 覆盖", res["detail"])
+        self.assertEqual(len(res["steps"]), 3)
+        self.assertFalse(responses)
+
+    def test_rumanhua_data_probe_rejects_missing_decoder_payload(self):
+        responses = [
+            (200, b'<title>\xe5\xa6\x82\xe6\xbc\xab\xe7\x94\xbb</title><a href="/Abc1234/">x</a>', 100),
+            (200, b'<a href="/Abc1234/Chap1.html">\xe7\xac\xac1\xe8\xaf\x9d</a>', 120),
+            (200, b'<html>no decoder here</html>', 80),
+        ]
+        original_request = MODULE.http_req
+
+        def _fake_request(url, **kwargs):
+            return responses.pop(0)
+
+        try:
+            MODULE.http_req = _fake_request
+            res = MODULE.e2e_rumanhua_data()
+        finally:
+            MODULE.http_req = original_request
+
+        self.assertEqual(res["verdict"], "ERROR")
+        self.assertIn("章节缺少解密载荷/脚本", res["detail"])
+        self.assertFalse(responses)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -140,8 +140,8 @@
     "name": "如漫画",
     "fileName": "rumanhua.js",
     "key": "rumanhua",
-    "version": "1.1.1",
-    "description": "中文漫画源：更新/分类入口与章节 AES 解密；搜索尚未实现",
+    "version": "2.0.0",
+    "description": "如漫画新站 rumanhua2.com：搜索/详情/章节取图，站点解码脚本隔离执行；评论暂未适配",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/rumanhua.js"
   },
   {
