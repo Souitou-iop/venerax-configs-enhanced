@@ -21,12 +21,16 @@ class RuManHua extends ComicSource {
         "https://www.rumanhua2.com"
     ]
 
+    get siteBase() {
+        return this.BASE_URL_CANDIDATES[0]
+    }
+
     get headers() {
         return {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0 Safari/537.36",
             "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
             "Accept-Language": "zh-CN,zh;q=0.9",
-            "Referer": this.url + "/"
+            "Referer": this.siteBase + "/"
         }
     }
 
@@ -58,9 +62,9 @@ class RuManHua extends ComicSource {
         if (/^(https?:\/\/)?([^\/]+\.)?(ecombdimg|zhuxiaobang|shimolife)\.com/i.test(u)) return u
         if (u.startsWith("http://") || u.startsWith("https://") || u.startsWith("//")) {
             if (!this.isSiteUrl(u)) return u.startsWith("//") ? "http:" + u : u
-            return (base || this.url) + this.pathOf(u)
+            return (base || this.siteBase) + this.pathOf(u)
         }
-        return (base || this.url) + this.pathOf(u)
+        return (base || this.siteBase) + this.pathOf(u)
     }
 
     requestHeaders(base, referer, contentType) {
@@ -323,7 +327,7 @@ class RuManHua extends ComicSource {
                 throw `getImages failed, url=${url}, ${e}`
             }
         },
-        onImageLoad: (url, comicId, epId) => ({ headers: Object.assign({}, this.headers, { "Referer": epId || comicId || this.url }) }),
+        onImageLoad: (url, comicId, epId) => ({ headers: Object.assign({}, this.headers, { "Referer": epId || comicId || this.siteBase + "/" }) }),
         onThumbnailLoad: (url) => ({ headers: this.headers })
     }
 
