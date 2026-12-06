@@ -182,7 +182,7 @@ PROBES = {
         'headers': {'User-Agent': 'Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36'},
         'data': None,
         'line_opts': '51漫画主站 / 图片 CDN',
-        'advice': '• 公开内容免登录；支持搜索、分类与章节图片读取。'
+        'advice': '• 站点自身故障（2026-12-03 起）：m.51manga.com 443 拒绝连接、80 空响应；域名注册至 2027-05-23，非域名过期。'
     },
     'rumanhua': {
         'name': '如漫画',
@@ -217,7 +217,7 @@ for key, name, url, advice in (
     ('mxs', '漫小肆', 'https://www.mxshm.top/', '公开搜索、详情与正文图片已本地验证。'),
     ('xmanhua', 'X漫画', 'https://www.xmanhua.com/manga-list-0-1-10-p1/', 'ashx 章节图片解析已本地验证。'),
     ('sisimanhua', '思思漫画', 'https://m.sisimanhua.com/', '正文图片已本地验证；探索分页待复核。'),
-    ('bukamh', '布卡漫画', 'https://www.bukamh.com/', 'AES 章节及图片响应解密已本地验证；探索分页待复核。'),
+    ('bukamh', '布卡漫画', 'https://www.bukamh.com/', '站点自身故障（2026-12-03 起）：www.bukamh.com 80/443 TCP 超时；域名注册至 2027-11-28，注册记录 2026-12-02 变更，暂无可用新域名。'),
     ('hipmh', '嬉皮漫画', 'https://hipapi1.s3file.top/v1/home', '独立 API 章节解密与正文图片已本地验证。'),
     ('wmanhua', 'W漫画', 'https://www.wmanhua.com/', '公开搜索、详情与正文图片已本地验证。'),
     ('shenqimanhua', '神奇漫画', 'https://shenqimanhua.net/', '公开搜索、详情与正文图片已本地验证。'),
