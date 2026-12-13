@@ -306,6 +306,54 @@ class HealthProbeTests(unittest.TestCase):
         self.assertIn("章节缺少解密载荷/脚本", res["detail"])
         self.assertFalse(responses)
 
+    def test_ccc_maintenance_returns_maintenance_not_blocked(self):
+        original_request = MODULE.http_req
+        original_check = MODULE.in_ccc_maintenance
+
+        try:
+            MODULE.http_req = lambda *args, **kwargs: (403, b"", 10)
+            MODULE.in_ccc_maintenance = lambda now=None: True
+            res = MODULE.e2e_ccc()
+        finally:
+            MODULE.http_req = original_request
+            MODULE.in_ccc_maintenance = original_check
+
+        self.assertEqual(res["verdict"], "MAINTENANCE")
+        self.assertEqual(res["code"], 403)
+        self.assertIn("2026-12-12 00:00 至 2026-12-14 20:00", res["detail"])
+
+    def test_ccc_after_maintenance_remains_blocked(self):
+        original_request = MODULE.http_req
+        original_check = MODULE.in_ccc_maintenance
+
+        try:
+            MODULE.http_req = lambda *args, **kwargs: (403, b"", 10)
+            MODULE.in_ccc_maintenance = lambda now=None: False
+            res = MODULE.e2e_ccc()
+        finally:
+            MODULE.http_req = original_request
+            MODULE.in_ccc_maintenance = original_check
+
+        self.assertEqual(res["verdict"], "BLOCKED")
+
+    def test_maintenance_does_not_recover_alerted_source(self):
+        original_out = MODULE.OUT_DIR
+        with tempfile.TemporaryDirectory() as directory:
+            try:
+                MODULE.OUT_DIR = directory
+                MODULE.save_probe_state(
+                    {"ccc": {"consecutive_bad": 2, "alerted": True, "last_verdict": "BLOCKED"}})
+                res = MODULE.result("MAINTENANCE", "data", code=403, detail="official maintenance")
+                decision = MODULE.update_alert_state({"ccc": res}, {}, False, [])
+                self.assertFalse(decision["should_alert"])
+                self.assertEqual(decision["recovered"], [])
+                self.assertIn("ccc", decision["outstanding"])
+                state = MODULE.load_probe_state()["ccc"]
+                self.assertTrue(state["alerted"])
+                self.assertEqual(state["last_verdict"], "MAINTENANCE")
+            finally:
+                MODULE.OUT_DIR = original_out
+
 
 if __name__ == "__main__":
     unittest.main()

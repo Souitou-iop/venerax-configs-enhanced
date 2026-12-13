@@ -200,7 +200,7 @@ PROBES = {
         'headers': {'User-Agent': 'Mozilla/5.0', 'device': 'web_desktop', 'uuid': 'null'},
         'data': None,
         'line_opts': '台湾官方 API',
-        'advice': '• 台湾官方正版漫画站点，已内置合规 Web 请求头与 URI 编码，代理环境下速度更佳。'
+        'advice': '• 2026-12-12 00:00～12-14 20:00（UTC+8）官方停機維護與全面改版；维护期 API 403 属预期。'
     }
 }
 

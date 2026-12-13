@@ -12,6 +12,7 @@ VeneraX E2E (Content-Level) Health Check — 端到端内容级探针（新一�
   OK_CONN         🟢 可连通 —— 仅状态码连通性验证（conn 级）
   RISK_CONTROL    🟠 风控/限频 —— 210 限频、每日图片配额耗尽等（服务活着但读不了内容）
   LOGIN_REQUIRED  🟡 需登录 —— 接口正常但内容需要账号
+  MAINTENANCE     🟠 官方维护 —— 计划内停服，暂不计入故障/告警
   BLOCKED         🔴 被拦截 —— 403/429 等（现行探针会把这些亮绿灯，本脚本修复）
   DOWN            ❌ 无法直连
   ERROR           ⚠️ 探测异常（结构变化、解析失败等，需要维护者关注）
@@ -55,9 +56,14 @@ PRODUCTION = False
 WRITE_README = False
 KNOWN_RESTRICTED_SOURCES = {'ikmmh', 'ManHuaGui', 'ykmh'}
 BEIJING_TZ = timezone(timedelta(hours=8))
-CCC_MAINTENANCE_START = datetime(2026, 10, 3, 10, tzinfo=BEIJING_TZ)
-CCC_MAINTENANCE_END = datetime(2026, 10, 4, 18, tzinfo=BEIJING_TZ)
-CCC_MAINTENANCE_WINDOW = '2026-10-03 10:00 至 2026-10-04 18:00（UTC+8）'
+CCC_MAINTENANCE_START = datetime(2026, 12, 12, 0, 0, tzinfo=BEIJING_TZ)
+CCC_MAINTENANCE_END = datetime(2026, 12, 14, 20, 0, tzinfo=BEIJING_TZ)
+CCC_MAINTENANCE_WINDOW = '2026-12-12 00:00 至 2026-12-14 20:00（UTC+8）'
+
+
+def in_ccc_maintenance(now=None):
+    now = now or datetime.now(BEIJING_TZ)
+    return CCC_MAINTENANCE_START <= now <= CCC_MAINTENANCE_END
 
 UA_BROWSER = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
               'AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36')
@@ -374,6 +380,7 @@ VERDICT_BADGE = {
     'OK_CONN':        '🟢 **可连通**',
     'RISK_CONTROL':   '🟠 **风控/限频**',
     'LOGIN_REQUIRED': '🟡 **需登录**',
+    'MAINTENANCE':    '🟠 **官方维护**',
     'BLOCKED':        '🔴 **被拦截**',
     'DOWN':           '❌ **无法直连**',
     'ERROR':          '⚠️ **探测异常**',
@@ -1417,11 +1424,17 @@ def e2e_ccc():
     code, body, ms = http_req('https://api.creative-comic.tw/public/home_v2', headers=h, timeout=12)
     steps.append(f"home_v2 → HTTP {code} ({ms}ms)")
     if code != 200:
+        if in_ccc_maintenance():
+            return result('MAINTENANCE', 'data', code=code,
+                          detail=f"官方停机维护/全面改版：{CCC_MAINTENANCE_WINDOW}", steps=steps)
         return result('DOWN' if code == 'ERR' else 'BLOCKED', 'data', code=code, steps=steps)
     d = json_body(body)
     data = (d or {}).get('data') or {}
     n_books = str(data).count("'title'")
     if not data:
+        if in_ccc_maintenance():
+            return result('MAINTENANCE', 'data', code=code,
+                          detail=f"官方停机维护/全面改版：{CCC_MAINTENANCE_WINDOW}", steps=steps)
         return result('ERROR', 'data', detail="home_v2 无业务数据", steps=steps)
     return result('OK_DATA', 'data', latency=ms, code=200,
                   detail=f"公开 API 正常 (含 {n_books} 个作品条目); 章节需登录、图片 AES 加密, 内容级不可行", steps=steps)
@@ -1762,11 +1775,16 @@ def update_alert_state(overseas, mainland, engine_failed, conn_core_bad):
                 and value.get('verdict') in ('DOWN', 'BLOCKED', 'ERROR')):
             alertable.add(key)
     alertable.update(f'core:{key}' for key in conn_core_bad)
+    maintenance = {key for key, value in overseas.items()
+                   if value.get('verdict') == 'MAINTENANCE'}
     triggered, recovered = [], []
-    for key in set(state) | alertable:
+    for key in set(state) | alertable | maintenance:
         item = state.get(key, {'consecutive_bad': 0, 'alerted': False})
         was_alerted = bool(item.get('alerted', False))
-        if key in alertable:
+        if key in maintenance:
+            # 计划内停服: 不新开告警、不误销单; 已存在的告警保持, 等服务恢复后再走 recovered。
+            item['last_verdict'] = 'MAINTENANCE'
+        elif key in alertable:
             item['consecutive_bad'] = int(item.get('consecutive_bad', 0)) + 1
             if item['consecutive_bad'] >= 2 and not was_alerted:
                 triggered.append(key)
