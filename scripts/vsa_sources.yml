@@ -153,8 +153,7 @@ sources:
     - err: Errno 111
     blocked_reason: 图域拦机房 IP(403 HTML); 命中即归 BLOCKED, 验收通过时仍 PASS
   sisimanhua:
-    entry: explore
-    explore_index: 0
+    keyword: 炮灰闺女的生存方式
     blocked_patterns:
     - status: 403
     - err: Connection refused
