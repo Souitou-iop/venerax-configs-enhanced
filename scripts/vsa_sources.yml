@@ -84,10 +84,7 @@ sources:
     exempt_reason: 官方站详情可达但正文图片列表恒空(runner 侧拿不到 reader 数据, 疑
       与站点 viewer JS 互锁); 需逆向其数据流后恢复验收
   ccc:
-    keyword: ''
-    exempt: true
-    exempt_reason: 章节/正文需验证码登录态, 未登录恒空图片列表; 空数据按 P0-2 不套用声明归类,
-      恢复验收需登录态注入方案
+    keyword: 薛普先生與波希先生
   manga51:
     keyword: 百合
     blocked_patterns:

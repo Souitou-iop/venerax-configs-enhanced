@@ -195,12 +195,12 @@ PROBES = {
     },
     'ccc': {
         'name': 'CCC追漫台',
-        'url': 'https://api.creative-comic.tw/public/home_v2',
+        'url': 'https://www.creative-comic.tw/api/v1/comics/546',
         'method': 'GET',
-        'headers': {'User-Agent': 'Mozilla/5.0', 'device': 'web_desktop', 'uuid': 'null'},
+        'headers': {'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'},
         'data': None,
-        'line_opts': '台湾官方 API',
-        'advice': '• 2026-12-12 00:00～12-14 20:00（UTC+8）官方停機維護與全面改版；维护期 API 403 属预期。'
+        'line_opts': '台湾官方新版 API',
+        'advice': '• 新版官方作品详情；海外正文探针另行验证公开免费章节首图。'
     }
 }
 

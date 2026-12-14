@@ -71,7 +71,7 @@ def check_source(source):
         'ManHuaGui': ('https://manhuagui.com/', 'GET', {'User-Agent': 'Mozilla/5.0'}, None),
         'shonen_jump_plus': ('https://shonenjumpplus.com/api/v1/user_account/access_token', 'POST', {'Origin': 'https://shonenjumpplus.com', 'Referer': 'https://shonenjumpplus.com/', 'X-Giga-Device-Id': '0123456789abcdef', 'User-Agent': 'ShonenJumpPlus-Android/4.3.0'}, b''),
         'comic_walker': ('https://mobileapp.comic-walker.com/v1/users', 'POST', {'X-API-Environment-Key': 'ytBrdQ2ZYdRQguqEusVLxQVUgakNnVht', 'User-Agent': 'BookWalkerApp/1.6.3 (Android 13)', 'Content-Type': 'application/json'}, b''),
-        'ccc': ('https://api.creative-comic.tw/public/home_v2', 'GET', {'User-Agent': 'Mozilla/5.0', 'device': 'web_desktop', 'uuid': 'null'}, None),
+        'ccc': ('https://www.creative-comic.tw/api/v1/comics/546', 'GET', {'User-Agent': 'Mozilla/5.0', 'Accept': 'application/json'}, None),
     }
     
     target_info = targets.get(key)

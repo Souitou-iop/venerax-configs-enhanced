@@ -306,6 +306,33 @@ class HealthProbeTests(unittest.TestCase):
         self.assertIn("章节缺少解密载荷/脚本", res["detail"])
         self.assertFalse(responses)
 
+    def test_ccc_success_requires_a_real_jpeg_response(self):
+        official_image = "https://storage.googleapis.com/creative-comic-collection-reader-private/page.jpg"
+        details = {"chapters": [{"id": 7788, "access": {"kind": "free"}},
+                                {"id": 7789, "access": {"kind": "paid"}}]}
+        session = {"batch": {"images": [{"url": official_image}]}}
+        for fake_img, expected in [(b"\xff\xd8\xff" + b"x" * 12, "OK_CONTENT"),
+                                   (b"<html>blocked</html>", "ERROR")]:
+            requests = []
+            pending = [(200, json.dumps(details).encode(), 20),
+                       (201, json.dumps(session).encode(), 30), (200, fake_img, 40)]
+            def fake(url, **kwargs):
+                requests.append((url, kwargs["method"]))
+                return pending.pop(0)
+            original_request = MODULE.http_req
+            original_check = MODULE.in_ccc_maintenance
+            try:
+                MODULE.http_req = fake
+                MODULE.in_ccc_maintenance = lambda now=None: False
+                res = MODULE.e2e_ccc()
+            finally:
+                MODULE.http_req = original_request
+                MODULE.in_ccc_maintenance = original_check
+            self.assertEqual(res["verdict"], expected)
+            self.assertTrue(requests[1][0].endswith("/7788/reader/session"))
+            self.assertEqual(requests[1][1], "POST")
+            self.assertEqual(requests[2], (official_image, "GET"))
+
     def test_ccc_maintenance_returns_maintenance_not_blocked(self):
         original_request = MODULE.http_req
         original_check = MODULE.in_ccc_maintenance

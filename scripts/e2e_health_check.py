@@ -1417,27 +1417,56 @@ def e2e_comic_walker():
 
 
 def e2e_ccc():
-    """CCC追漫台: 数据级。公开首页 API 正常即可验证服务可用。
-    章节接口需登录 token（密码+验证码）, 图片为 AES-CBC 加密存储 — 游客身份无法做内容级。"""
+    """验证 CCC 新版公开作品详情、免费章节和一张正文图；不登录、不付费。"""
+    base = "https://www.creative-comic.tw/api/v1/comics/546"
     steps = []
-    h = {"User-Agent": UA_BROWSER, "device": "web_desktop", "uuid": "null", "Accept": "application/json"}
-    code, body, ms = http_req('https://api.creative-comic.tw/public/home_v2', headers=h, timeout=12)
-    steps.append(f"home_v2 → HTTP {code} ({ms}ms)")
+
+    def checked(url, stage, post=False, image=False):
+        headers = {"Accept": "image/*" if image else "application/json"}
+        if post:
+            headers["Content-Type"] = "application/json"
+        code, raw, ms = http_req(url, headers=headers, data=b"{}" if post else None,
+                                 method="POST" if post else "GET", timeout=12)
+        steps.append(f"{stage} → HTTP {code} ({ms}ms)")
+        return code, raw, ms
+
+    def failed(code, detail):
+        if in_ccc_maintenance():
+            return result("MAINTENANCE", "content", code=code,
+                          detail=f"官方停机维护/全面改版：{CCC_MAINTENANCE_WINDOW}", steps=steps)
+        verdict = "DOWN" if code == "ERR" else "BLOCKED" if code in (403, 429) else "ERROR"
+        return result(verdict, "content", code=code, detail=detail, steps=steps)
+
+    code, raw, _ = checked(base, "作品詳情")
     if code != 200:
-        if in_ccc_maintenance():
-            return result('MAINTENANCE', 'data', code=code,
-                          detail=f"官方停机维护/全面改版：{CCC_MAINTENANCE_WINDOW}", steps=steps)
-        return result('DOWN' if code == 'ERR' else 'BLOCKED', 'data', code=code, steps=steps)
-    d = json_body(body)
-    data = (d or {}).get('data') or {}
-    n_books = str(data).count("'title'")
-    if not data:
-        if in_ccc_maintenance():
-            return result('MAINTENANCE', 'data', code=code,
-                          detail=f"官方停机维护/全面改版：{CCC_MAINTENANCE_WINDOW}", steps=steps)
-        return result('ERROR', 'data', detail="home_v2 无业务数据", steps=steps)
-    return result('OK_DATA', 'data', latency=ms, code=200,
-                  detail=f"公开 API 正常 (含 {n_books} 个作品条目); 章节需登录、图片 AES 加密, 内容级不可行", steps=steps)
+        return failed(code, "CCC 公开作品详情无法打开")
+    data = json_body(raw)
+    if not isinstance(data, dict) or not isinstance(data.get("chapters"), list):
+        return failed(code, "CCC 详情无有效章节列表")
+    chapter = next((x for x in reversed(data["chapters"]) if isinstance(x, dict) and
+                    (x.get("access") or {}).get("kind") == "free" and not x.get("isAdult") and
+                    not x.get("ageLimit") and str(x.get("legacyId", x.get("id"))).isdigit()), None)
+    if chapter is None:
+        return failed(code, "CCC 样本没有公开免费章节")
+    chapter_id = chapter.get("legacyId", chapter.get("id"))
+    code, raw, _ = checked(f"{base}/chapters/{chapter_id}/reader/session", "免費章節", post=True)
+    if code not in (200, 201):
+        return failed(code, "CCC 无法启动免费阅读")
+    session = json_body(raw)
+    images = (session.get("batch") or {}).get("images") if isinstance(session, dict) else None
+    if not isinstance(images, list) or not images or not isinstance(images[0], dict):
+        return failed(code, "CCC 免费章节无图片批次")
+    url = images[0].get("url")
+    if not isinstance(url, str) or not url.startswith(
+        "https://storage.googleapis.com/creative-comic-collection-reader-private/"
+    ):
+        return failed(code, "CCC 返回了非预期的图片地址")
+    code, raw, ms = checked(url, "正文首圖", image=True)
+    kind = img_magic(raw)
+    if code == 200 and kind in ("JPEG", "PNG", "WEBP", "GIF", "AVIF"):
+        return result("OK_CONTENT", "content", latency=ms, code=200,
+                      detail=f"CCC 免费章节首图：{kind}，{len(raw)} 字节", steps=steps)
+    return failed(code, "CCC 免费章节首图无法下载或不是图片")
 
 
 def e2e_manhuagui():
@@ -1663,8 +1692,9 @@ CONTENT_PROBES = {
     'comic_walker': e2e_comic_walker,
     'ManHuaGui': e2e_manhuagui,
     'manga51': e2e_manga51,
+    'ccc': e2e_ccc,
 }
-DATA_PROBES = {'picacg': e2e_picacg, 'jm': e2e_jm, 'ccc': e2e_ccc, 'rumanhua': e2e_rumanhua_data}
+DATA_PROBES = {'picacg': e2e_picacg, 'jm': e2e_jm, 'rumanhua': e2e_rumanhua_data}
 
 
 def run_overseas():
