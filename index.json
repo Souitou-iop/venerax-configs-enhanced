@@ -236,7 +236,7 @@
     "name": "思思漫画",
     "fileName": "sisimanhua.js",
     "key": "sisimanhua",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "description": "中文漫画：搜索、章节与 base64 图片解析；探索分页待复核",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/sisimanhua.js"
   },

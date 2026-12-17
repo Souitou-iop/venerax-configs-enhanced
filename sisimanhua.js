@@ -7,7 +7,7 @@
 class Sisimanhua extends ComicSource {
   name = "思思漫画";
   key = "sisimanhua";
-  version = "1.0.0";
+  version = "1.0.1";
   minAppVersion = "1.0.0";
   url = "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/sisimanhua.js";
 
@@ -33,10 +33,10 @@ class Sisimanhua extends ComicSource {
     let comics = [];
     let seen = {};
     for (let li of document.querySelectorAll("ul.col_3_1 li, li")) {
-      let a = li.querySelector("a.ImgA") || li.querySelector("a[href*='/manhua/']");
+      let a = li.querySelector("a.ImgA") || li.querySelector("a[href*='/mh/'], a[href*='/manhua/']");
       if (!a) continue;
       let href = a.attributes["href"] || "";
-      let m = href.match(/\/manhua\/([a-z0-9_-]+)\/?$/i);
+      let m = href.match(/\/(?:mh|manhua)\/([a-z0-9_-]+)\/?$/i);
       if (!m) continue;
       let id = m[1];
       if (seen[id]) continue;
@@ -97,9 +97,10 @@ class Sisimanhua extends ComicSource {
   search = {
     load: async (keyword, options, page) => {
       page = page || 1;
-      let url = `${Sisimanhua.baseUrl}/search/?keywords=${encodeURIComponent(
-        keyword
-      )}&page=${page}`;
+      let key = encodeURIComponent(keyword);
+      let url = page <= 1
+        ? `${Sisimanhua.baseUrl}/statics/search.aspx?key=${key}`
+        : `${Sisimanhua.baseUrl}/statics/qingtiancms.ashx?action=GetWapList&_id=listbody&pagesize=12&order=1&classid1=0&key=${key}&page=${page}`;
       let res = await Network.get(url, Sisimanhua.headers);
       if (res.status !== 200) throw `Invalid status: ${res.status}`;
       let document = new HtmlDocument(res.body);
@@ -138,7 +139,7 @@ class Sisimanhua extends ComicSource {
       let seen = {};
       for (let a of document.querySelectorAll("#mh-chapter-list-ol-0 a")) {
         let href = a.attributes["href"] || "";
-        let m = href.match(/\/manhua\/[^/]+\/(\d+)\.html/i);
+        let m = href.match(/\/(?:mh|manhua)\/[^/]+\/(\d+)\.html/i);
         if (!m) continue;
         let cid = m[1];
         if (seen[cid]) continue;
