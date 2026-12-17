@@ -517,15 +517,20 @@ def run_source(rt: VeneraRuntime, js_path: Path, cfg: SourceTestConfig,
         res.evidence.update(evidence)
         return res
 
+    def finish_infra(stage: str, r, infra: tuple):
+        state, code, evidence = infra
+        res.add(stage, state, r.err_brief, r.elapsed_ms, error_code=code, evidence=evidence)
+        res.state = state
+        res.error_code = code
+        res.evidence.update(evidence)
+        return res
+
     # ---- load ----
     r = runner.load_source(js_path)
     if not r.ok:
         infra = runner_infra_error(r)
         if infra:
-            res.add("load", *infra)
-            res.state = STATE_ERROR
-            res.error_code = infra[1]
-            return res
+            return finish_infra("load", r, infra)
         res.add("load", STATE_FAIL, r.err_brief, r.elapsed_ms,
                 error_code="SOURCE_LOAD_ERROR", evidence={"evidence_type": "js_error"})
         res.state = STATE_FAIL
@@ -624,10 +629,7 @@ def run_source(rt: VeneraRuntime, js_path: Path, cfg: SourceTestConfig,
     if r is None or chapters is None or not isinstance(chapters, dict) or not chapters:
         infra = runner_infra_error(r) if r else None
         if infra:
-            res.add("info", *infra, elapsed_ms=r.elapsed_ms)
-            res.state = STATE_ERROR
-            res.error_code = infra[1]
-            return res
+            return finish_infra("info", r, infra)
         state, code, evidence = classify_failure("info", (r.stderr if r else "") or "章节数据缺失", patterns)
         detail = "; ".join(info_detail_parts) or f"章节数据缺失: {str(payload)[:100]}"
         res.add("info", state, detail, r.elapsed_ms if r else 0, error_code=code, evidence=evidence)
@@ -692,10 +694,7 @@ def run_source(rt: VeneraRuntime, js_path: Path, cfg: SourceTestConfig,
     if not r or not images:
         infra = runner_infra_error(r) if r else None
         if infra:
-            res.add("pages", *infra, elapsed_ms=r.elapsed_ms if r else 0)
-            res.state = STATE_ERROR
-            res.error_code = infra[1]
-            return res
+            return finish_infra("pages", r, infra)
         state, code, evidence = classify_failure("pages", (r.stderr if r else "") or "; ".join(attempts), patterns)
         detail = "; ".join(attempts) or "pages 未执行"
         res.add("pages", state, detail, r.elapsed_ms if r else 0, error_code=code, evidence=evidence)
