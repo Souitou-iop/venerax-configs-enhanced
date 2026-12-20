@@ -497,23 +497,62 @@ def copy_image_headers():
             "dt": f"{now.year}.{now.month:02d}.{now.day:02d}"}
 
 
+def _copy_is_210(code, body):
+    """拷贝漫画把 210 放在 HTTP 状态码和 JSON body 的 code 字段两处(镜像行为不一致)。"""
+    if code == 210:
+        return True
+    if isinstance(code, int) and 200 <= code < 300:
+        d = json_body(body)
+        return isinstance(d, dict) and d.get("code") == 210
+    return False
+
+
+def _copy_210_message(body):
+    d = json_body(body)
+    if isinstance(d, dict):
+        return str(d.get("message") or (d.get("results") or {}).get("detail") or "")
+    return body_snippet(body)
+
+
+def _copy_ok_json(code, body):
+    if code != 200:
+        return None
+    d = json_body(body)
+    if isinstance(d, dict) and d.get("code") == 200:
+        return d
+    return None
+
+
 def e2e_copy_manga(out_dir):
-    """拷贝漫画：列表 → 详情(分组) → 章节 → 章节图片 → 下载图片字节。"""
+    """拷贝漫画：列表 → 详情(分组) → 章节 → 章节图片 → 下载图片字节。
+
+    关键点: 列表接口只验「端点活着」, 阅读链路(detail/chapters/chapter2)可能被
+    单独风控(210)或掐断(ERR)。所以每一步都按 COPY_ENDPOINTS 逐个镜像重试,
+    只有全部镜像都在同一步失败才判该步结论 —— 单条镜像抖动不再误报整源故障。
+    """
     steps, headers = [], full_copy_headers(load_copy_device_identity(out_dir))
 
-    base, list_data, got_210 = None, None, False
+    base, list_data = None, None
+    list_210 = None
     for ep in COPY_ENDPOINTS:
         code, body, ms = http_req(f"{ep}/api/v3/comics?limit=1", headers=headers, timeout=10)
         steps.append(f"列表 {ep} → HTTP {code} ({ms}ms)")
-        if code == 200 and json_body(body):
-            base, list_data = ep, json_body(body)
-            break
-        if code == 210:
-            got_210 = True
-            steps.append(f"  210 风控: {body[:100]}")
+        d = _copy_ok_json(code, body)
+        if d is not None:
+            items = (d.get("results") or {}).get("list") or []
+            if items:
+                base, list_data = ep, d
+                break
+            steps.append("  列表为空, 换下一镜像")
+            continue
+        if _copy_is_210(code, body):
+            list_210 = _copy_210_message(body)
+            steps.append(f"  210 风控: {list_210[:100]}")
     if not base:
-        return result('RISK_CONTROL' if got_210 else 'DOWN', 'content',
-                      detail='全部 API 端点风控/不可达', steps=steps)
+        if list_210 is not None:
+            return result('RISK_CONTROL', 'content', code=210,
+                          detail=f"全部镜像列表接口被 210 风控拦截: {list_210[:160]}", steps=steps)
+        return result('DOWN', 'content', detail='全部镜像不可达', steps=steps)
 
     try:
         path_word = list_data["results"]["list"][0]["path_word"]
@@ -521,77 +560,108 @@ def e2e_copy_manga(out_dir):
         return result('ERROR', 'content', detail=f"列表结构异常: {str(list_data)[:150]}", steps=steps)
     steps.append(f"path_word = {path_word}")
 
-    t0 = time.time()
-    code, body, ms = http_req(f"{base}/api/v3/comic2/{path_word}?in_mainland=false&platform=3",
-                              headers=headers, timeout=10)
-    steps.append(f"详情 → HTTP {code} ({ms}ms)")
-    if code == 210:
-        msg = (json_body(body) or {}).get('message', '')
-        return result('RISK_CONTROL', 'content', code=210,
-                      detail=f"列表正常但详情接口被风控拦截: {msg}", steps=steps)
-    # 分组字典在 results 顶层 (results.groups), 与 copy_manga.js 的 data.groups 一致
+    # 镜像优先级: 命中的列表镜像排最前, 其余镜像顺延
+    mirrors = [base] + [ep for ep in COPY_ENDPOINTS if ep != base]
+
+    # --- 详情 ---
+    detail_mirror, detail_210, detail_last = None, None, None
+    for ep in mirrors:
+        code, body, ms = http_req(f"{ep}/api/v3/comic2/{path_word}?in_mainland=false&platform=3",
+                                  headers=headers, timeout=10)
+        steps.append(f"详情 {ep} → HTTP {code} ({ms}ms)")
+        d = _copy_ok_json(code, body)
+        if d is not None and (d.get("results") or {}).get("comic"):
+            detail_mirror = ep
+            detail_data = d["results"]
+            break
+        if _copy_is_210(code, body):
+            detail_210 = _copy_210_message(body)
+        else:
+            detail_last = f"HTTP {code}"
+    if not detail_mirror:
+        if detail_210 is not None:
+            return result('RISK_CONTROL', 'content', code=210,
+                          detail=f"全部镜像详情接口被 210 风控拦截: {detail_210[:160]}", steps=steps)
+        return result('ERROR', 'content',
+                      detail=f"详情接口全部镜像异常 ({detail_last or '无响应'})", steps=steps)
+
     group_path, group_count = "default", None
-    if code == 200:
-        d = json_body(body)
-        try:
-            groups = (d.get("results") or {}).get("groups") or {}
-            if groups:
-                first = list(groups.values())[0]
-                group_path = first["path_word"]
-                group_count = first.get("count")
-        except Exception:
-            pass
+    try:
+        groups = detail_data.get("groups") or {}
+        if groups:
+            first = list(groups.values())[0]
+            group_path = first["path_word"]
+            group_count = first.get("count")
+    except Exception:
+        pass
     steps.append(f"分组 = {group_path}" + (f" (应含 {group_count} 话)" if group_count else ""))
 
-    code, body, ms = http_req(
-        f"{base}/api/v3/comic/{path_word}/group/{group_path}/chapters?limit=100&offset=0&in_mainland=false",
-        headers=headers, timeout=10)
-    steps.append(f"章节列表 → HTTP {code} ({ms}ms)")
-    if code == 210:
-        return result('RISK_CONTROL', 'content', code=210,
-                      detail="章节接口被 210 风控拦截（阅读路径不可用，而列表接口仍 200 —— 现行探针的盲区）", steps=steps)
-    uuid_ = None
-    if code == 200:
-        d = json_body(body)
-        items = []
-        try:
+    # --- 章节列表 ---
+    chapter_ep, uuid_, chap_210, chap_last = None, None, None, None
+    for ep in mirrors:
+        code, body, ms = http_req(
+            f"{ep}/api/v3/comic/{path_word}/group/{group_path}/chapters?limit=100&offset=0&in_mainland=false",
+            headers=headers, timeout=10)
+        steps.append(f"章节列表 {ep} → HTTP {code} ({ms}ms)")
+        d = _copy_ok_json(code, body)
+        if d is not None:
             r = d.get("results") or {}
             items = r.get("list") or r.get("chapters") or []
-            if items:
+            if items and items[0].get("uuid"):
                 uuid_ = items[0]["uuid"]
-        except Exception:
-            pass
-        if not uuid_:
-            # 200 但列表为空: 与 groups.count 矛盾, 是 210 软风控的另一种形态
-            hint = f"分组计数 {group_count} 话" if group_count else "分组非空"
-            return result('RISK_CONTROL', 'content', code=200,
-                          detail=f"章节接口返回空列表 ({hint}却 total=0) —— 软风控特征，列表接口仍 200", steps=steps)
+                chapter_ep = ep
+                break
+            # 200 但空列表: 与 groups.count 矛盾时是软风控形态, 换镜像再试
+            if group_count:
+                chap_210 = f"返回空列表 (分组计数 {group_count} 话)"
+            else:
+                chap_last = "章节列表为空"
+            continue
+        if _copy_is_210(code, body):
+            chap_210 = _copy_210_message(body)
+        else:
+            chap_last = f"HTTP {code}"
     if not uuid_:
-        return result('ERROR', 'content', code=code,
-                      detail=f"章节接口异常响应 (HTTP {code})", steps=steps)
+        if chap_210 is not None:
+            return result('RISK_CONTROL', 'content', code=210,
+                          detail=f"章节接口被风控拦截/返回空列表: {chap_210[:160]}", steps=steps)
+        return result('ERROR', 'content',
+                      detail=f"章节接口异常响应 ({chap_last or '无响应'})", steps=steps)
 
-    code, body, ms = http_req(f"{base}/api/v3/comic/{path_word}/chapter2/{uuid_}?in_mainland=false",
-                              headers=headers, timeout=10)
-    steps.append(f"章节图片接口 → HTTP {code} ({ms}ms)")
-    if code == 210:
-        return result('RISK_CONTROL', 'content', code=210, detail="章节图片接口 210 风控", steps=steps)
-    first_url = None
-    if code == 200:
-        d = json_body(body)
-        try:
-            ch = d["results"]["chapter"]
-            urls = [c["url"] for c in ch["contents"]]
-            words = ch.get("words", [])
-            first_url = urls[0]
-            if len(words) == len(urls):
-                reordered = [None] * len(urls)
-                for i, w in enumerate(words):
-                    reordered[w] = urls[i]
-                first_url = reordered[0]
-        except Exception:
-            pass
+    # --- 章节图片 ---
+    chapter_mirror, first_url, img_210, img_last = None, None, None, None
+    for ep in [chapter_ep] + [m for m in mirrors if m != chapter_ep]:
+        code, body, ms = http_req(
+            f"{ep}/api/v3/comic/{path_word}/chapter2/{uuid_}?in_mainland=false",
+            headers=headers, timeout=10)
+        steps.append(f"章节图片接口 {ep} → HTTP {code} ({ms}ms)")
+        d = _copy_ok_json(code, body)
+        if d is not None:
+            try:
+                ch = d["results"]["chapter"]
+                urls = [c["url"] for c in ch["contents"]]
+                words = ch.get("words", [])
+                first_url = urls[0]
+                if len(words) == len(urls):
+                    reordered = [None] * len(urls)
+                    for i, w in enumerate(words):
+                        reordered[w] = urls[i]
+                    first_url = reordered[0]
+                chapter_mirror = ep
+                break
+            except Exception:
+                img_last = "章节结构异常"
+                continue
+        if _copy_is_210(code, body):
+            img_210 = _copy_210_message(body)
+        else:
+            img_last = f"HTTP {code}"
     if not first_url:
-        return result('ERROR', 'content', detail="拿不到图片 URL", steps=steps)
+        if img_210 is not None:
+            return result('RISK_CONTROL', 'content', code=210,
+                          detail=f"章节图片接口被 210 风控拦截: {img_210[:160]}", steps=steps)
+        return result('ERROR', 'content',
+                      detail=f"拿不到图片 URL ({img_last or '无响应'})", steps=steps)
     steps.append(f"图片域名 = {first_url.split('/')[2] if '://' in first_url else '?'}")
 
     code, body, ms = http_req(first_url, headers=copy_image_headers(), timeout=12)

@@ -3,8 +3,8 @@
     "name": "拷贝漫画",
     "fileName": "copy_manga.js",
     "key": "copy_manga",
-    "version": "1.6.1",
-    "description": "保留登录态，区分210限频与账号风控，新增 api.copy202601.com 动态备用线路容灾",
+    "version": "1.6.2",
+    "description": "详情/章节接口跨镜像故障转移：单镜像 210 或断连时自动换线，兼容 HTTP 210 与 body.code 210",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/copy_manga.js"
   },
   {

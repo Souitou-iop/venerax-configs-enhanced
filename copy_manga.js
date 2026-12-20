@@ -4,7 +4,7 @@ class CopyManga extends ComicSource {
 
     key = "copy_manga"
 
-    version = "1.6.1"
+    version = "1.6.2"
 
     minAppVersion = "1.6.0"
 
@@ -634,44 +634,87 @@ class CopyManga extends ComicSource {
 
     comic = {
         loadInfo: async (id) => {
+            // 详情成功的镜像, 供 getChapters 优先使用
+            let detailBase = null;
+            // 镜像故障转移: 单个镜像的详情/章节接口可能被 210 风控或掐断, 依次换下一个镜像。
+            // 镜像可能把 210 放在 HTTP 状态码, 也可能放在 200 响应的 body.code 里。
+            let endpoints = [this.apiUrl];
+            for (let ep of CopyManga.apiEndpoints) {
+                let full = `https://${ep}`;
+                if (!endpoints.includes(full)) endpoints.push(full);
+            }
+            let lastGood = this.loadData("_lastGoodEndpoint");
+            if (lastGood && endpoints.includes(lastGood)) {
+                endpoints = [lastGood].concat(endpoints.filter((e) => e !== lastGood));
+            }
+            let remember = (base) => this.saveData("_lastGoodEndpoint", base);
+            let is210 = (res) => {
+                if (res.status === 210) return true;
+                if (res.status !== 200) return false;
+                try { return JSON.parse(res.body).code === 210; } catch (e) { return false; }
+            };
+            let errMsgOf = (res) => {
+                try {
+                    let body = JSON.parse(res.body);
+                    return body.message || body.results?.detail || "";
+                } catch (e) {
+                    return "";
+                }
+            };
+
             let getChapters = async (id, groups) => {
                 let fetchSingle = async (id, path) => {
                     let reqId = await this.getReqID();
-                    let chUrl = this.copyRegion === "0" || !reqId
-                        ? `${this.apiUrl}/api/v3/comic/${id}/group/${path}/chapters?limit=100&offset=0&in_mainland=false`
-                        : `${this.apiUrl}/api/v3/comic/${id}/group/${path}/chapters?limit=100&offset=0&in_mainland=true&request_id=${reqId}`;
-                    let res = await Network.get(chUrl, this.headers);
-                    if (res.status !== 200) {
-                        throw `Invalid status code: ${res.status}`;
-                    }
-                    let data = JSON.parse(res.body);
-                    let eps = new Map();
-                    data.results.list.forEach((e) => {
-                        let title = e.name;
-                        let id = e.uuid;
-                        eps.set(id, title);
-                    });
-                    let maxChapter = data.results.total;
-                    if (maxChapter > 100) {
-                        let offset = 100;
-                        while (offset < maxChapter) {
-                            let pageUrl = this.copyRegion === "0" || !reqId
-                                ? `${this.apiUrl}/api/v3/comic/${id}/group/${path}/chapters?limit=100&offset=${offset}&in_mainland=false`
-                                : `${this.apiUrl}/api/v3/comic/${id}/group/${path}/chapters?limit=100&offset=${offset}&in_mainland=true&request_id=${reqId}`;
-                            res = await Network.get(pageUrl, this.headers);
+                    let chapterUrl = (base, offset) => this.copyRegion === "0" || !reqId
+                        ? `${base}/api/v3/comic/${id}/group/${path}/chapters?limit=100&offset=${offset}&in_mainland=false`
+                        : `${base}/api/v3/comic/${id}/group/${path}/chapters?limit=100&offset=${offset}&in_mainland=true&request_id=${reqId}`;
+                    let lastErr = "章节列表加载失败";
+                    // 详情成功的镜像优先用于章节, 避免每次请求都从头试错
+                    let order = detailBase
+                        ? [detailBase].concat(endpoints.filter((e) => e !== detailBase))
+                        : endpoints;
+                    for (let base of order) {
+                        try {
+                            let res = await Network.get(chapterUrl(base, 0), this.headers);
                             if (res.status !== 200) {
-                                throw `Invalid status code: ${res.status}`;
+                                lastErr = is210(res) ? (errMsgOf(res) || `210 风控`) : `Invalid status code: ${res.status}`;
+                                continue;
                             }
-                            data = JSON.parse(res.body);
+                            let data = JSON.parse(res.body);
+                            if (data.code === 210) {
+                                lastErr = data.message || "210 风控";
+                                continue;
+                            }
+                            if (!data.results || !Array.isArray(data.results.list)) {
+                                lastErr = data.message || "章节列表结构异常";
+                                continue;
+                            }
+                            let eps = new Map();
                             data.results.list.forEach((e) => {
-                                let title = e.name;
-                                let id = e.uuid;
-                                eps.set(id, title)
+                                eps.set(e.uuid, e.name);
                             });
-                            offset += 100;
+                            let maxChapter = data.results.total;
+                            if (maxChapter > 100) {
+                                let offset = 100;
+                                while (offset < maxChapter) {
+                                    res = await Network.get(chapterUrl(base, offset), this.headers);
+                                    if (res.status !== 200) {
+                                        throw `Invalid status code: ${res.status}`;
+                                    }
+                                    data = JSON.parse(res.body);
+                                    data.results.list.forEach((e) => {
+                                        eps.set(e.uuid, e.name);
+                                    });
+                                    offset += 100;
+                                }
+                            }
+                            remember(base);
+                            return eps;
+                        } catch (e) {
+                            lastErr = e.toString();
                         }
                     }
-                    return eps;
+                    throw lastErr;
                 };
                 let keys = Object.keys(groups);
                 let result = {};
@@ -702,43 +745,61 @@ class CopyManga extends ComicSource {
                 }
             }
 
-            let getFavoriteStatus = async (id) => {
-                let res = await Network.get(`${this.apiUrl}/api/v3/comic2/${id}/query`, this.headers);
-                if (res.status !== 200) {
-                    throw `Invalid status code: ${res.status}`;
-                }
-                return JSON.parse(res.body).results.collect != null;
-            }
             let reqId = await this.getReqID();
-            let comicUrl = this.copyRegion === "0" || !reqId
-                ? `${this.apiUrl}/api/v3/comic2/${id}?in_mainland=false&platform=3`
-                : `${this.apiUrl}/api/v3/comic2/${id}?in_mainland=true&request_id=${reqId}&platform=3`;
+            let detailQuery = this.copyRegion === "0" || !reqId
+                ? `in_mainland=false&platform=3`
+                : `in_mainland=true&request_id=${reqId}&platform=3`;
+
             // Keep the detail request and favorite lookup serial to avoid a burst.
-            let comicRes = await Network.get(comicUrl, this.headers);
-            if (comicRes.status !== 200) {
-                if (comicRes.status === 210) {
-                    try {
-                        let errObj = JSON.parse(comicRes.body);
-                        throw errObj.message || errObj.results?.detail || "作品不可用或受限";
-                    } catch (e) {
-                        if (typeof e === 'string') throw e;
+            let comicRes = null;
+            let lastDetailErr = "未能加载作品详情";
+            for (let base of endpoints) {
+                let res = await Network.get(`${base}/api/v3/comic2/${id}?${detailQuery}`, this.headers);
+                if (res.status !== 200) {
+                    if (is210(res)) {
+                        lastDetailErr = errMsgOf(res) || "作品不可用或受限";
+                    } else {
+                        lastDetailErr = `Invalid status code: ${res.status}`;
+                    }
+                    continue;
+                }
+                let parsed;
+                try {
+                    parsed = JSON.parse(res.body);
+                } catch (e) {
+                    lastDetailErr = "详情响应不是合法 JSON";
+                    continue;
+                }
+                if (parsed.code === 210) {
+                    lastDetailErr = parsed.message || parsed.results?.detail || "作品不可用或受限";
+                    continue;
+                }
+                if (!parsed.results || !parsed.results.comic) {
+                    lastDetailErr = parsed.results?.detail || parsed.message || "未能加载作品详情";
+                    continue;
+                }
+                comicRes = parsed;
+                detailBase = base;
+                break;
+            }
+            if (!comicRes) {
+                throw lastDetailErr;
+            }
+            remember(detailBase);
+
+            // 收藏状态只是附加信息, 查不到不应让整个详情页失败
+            let isFavorite = false;
+            try {
+                let favRes = await Network.get(`${detailBase}/api/v3/comic2/${id}/query`, this.headers);
+                if (favRes.status === 200) {
+                    let favJson = JSON.parse(favRes.body);
+                    if (favJson.code === 200) {
+                        isFavorite = favJson.results?.collect != null;
                     }
                 }
-                throw `Invalid status code: ${comicRes.status}`;
-            }
-            let results = [
-                comicRes,
-                await getFavoriteStatus.bind(this)(id)
-            ]
+            } catch (e) { }
 
-            let resBody = JSON.parse(results[0].body);
-            if (!resBody.results || !resBody.results.comic) {
-                if (resBody.results && resBody.results.detail) {
-                    throw resBody.results.detail;
-                }
-                throw resBody.message || "未能加载作品详情";
-            }
-            let data = resBody.results;
+            let data = comicRes.results;
             let comicData = data.comic;
 
             let title = comicData.name;
@@ -767,7 +828,7 @@ class CopyManga extends ComicSource {
                     "状态": [status],
                 },
                 chapters: chapters,
-                isFavorite: results[1],
+                isFavorite: isFavorite,
                 subId: comicData.uuid
             }
         },
@@ -786,6 +847,12 @@ class CopyManga extends ComicSource {
                     endpoints.push(full);
                 }
             }
+            let lastGood = this.loadData("_lastGoodEndpoint");
+            if (lastGood && endpoints.includes(lastGood)) {
+                endpoints = [lastGood].concat(endpoints.filter((e) => e !== lastGood));
+            }
+            // 镜像级 210 的最后一条错误信息: 全部镜像都失败时据此报错
+            let mirrorBlocked = null;
 
             for (let base of endpoints) {
                 attempt = 0;
@@ -798,12 +865,14 @@ class CopyManga extends ComicSource {
                         
                         let res = await Network.get(epUrl, this.headers);
 
-                        if (res.status === 210) {
+                        // 210 既可能出现在 HTTP 状态码, 也可能出现在 200 响应的 body.code
+                        let body = null;
+                        try { body = JSON.parse(res.body); } catch (e) { body = null; }
+                        if (res.status === 210 || (res.status === 200 && body && body.code === 210)) {
                             let errMsg = "";
                             let waitSeconds = 0;
                             try {
-                                let body = JSON.parse(res.body);
-                                errMsg = body.message || body.results?.detail || "";
+                                errMsg = (body && (body.message || body.results?.detail)) || "";
                                 let match = errMsg.match(/Expected available in\s+(\d+)\s*seconds/i);
                                 if (match && match[1]) {
                                     waitSeconds = parseInt(match[1]);
@@ -811,7 +880,7 @@ class CopyManga extends ComicSource {
                             } catch (e) {}
 
                             if (waitSeconds > 0) {
-                                // Do not sleep past the reader timeout; surface long server waits clearly.
+                                // 账号级限频: 换镜像无效, 只在本镜像上等待重试
                                 if (waitSeconds > 25) {
                                     failFast(`拷贝漫画限频，请等待 ${waitSeconds} 秒后重试`);
                                 }
@@ -820,9 +889,11 @@ class CopyManga extends ComicSource {
                                 continue;
                             }
 
-                            // Account/device restrictions are not fixed by deleting the user's login
-                            // or rotating identifiers, and mirror retries only amplify the block.
-                            failFast(errMsg || "拷贝漫画返回 210 风控限制，请稍后重试或使用官方客户端");
+                            // 设备/版本级风控: 各镜像判定并不一致(实测同一请求在 A 镜像 210、B 镜像 200),
+                            // 所以先换下一个镜像, 全部镜像都拒绝才报错。
+                            mirrorBlocked = errMsg || "拷贝漫画返回 210 风控限制，请稍后重试或使用官方客户端";
+                            lastErr = mirrorBlocked;
+                            break;
                         }
 
                         if (res.status !== 200) {
@@ -830,11 +901,12 @@ class CopyManga extends ComicSource {
                             break;
                         }
 
-                        let data = JSON.parse(res.body);
+                        let data = body;
                         if (!data || !data.results || !data.results.chapter || !data.results.chapter.contents) {
                             lastErr = (data && data.message) ? data.message : "章节数据为空";
                             break;
                         }
+                        this.saveData("_lastGoodEndpoint", base);
 
                         let imagesUrls = data.results.chapter.contents.map((e) => e.url);
                         let orders = data.results.chapter.words || [];
@@ -863,7 +935,7 @@ class CopyManga extends ComicSource {
                     }
                 }
             }
-            throw lastErr;
+            throw (mirrorBlocked || lastErr);
         },
         onImageLoad: (url, comicId, epId) => {
             let now = new Date(Date.now());

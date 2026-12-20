@@ -381,6 +381,88 @@ class HealthProbeTests(unittest.TestCase):
             finally:
                 MODULE.OUT_DIR = original_out
 
+    # ---------------- 拷贝漫画镜像故障转移 (Issue #18) ----------------
+
+    @staticmethod
+    def _copy_routes(fake_jpeg):
+        """按 URL 前缀返回 (status, body, ms) 的伪响应表。"""
+        detail_ok = json.dumps({"code": 200, "results": {
+            "comic": {"uuid": "u-1"}, "groups": {"default": {"path_word": "default", "count": 2}}}}).encode()
+        chapters_ok = json.dumps({"code": 200, "results": {
+            "total": 2, "list": [{"uuid": "ch-1", "name": "1"}, {"uuid": "ch-2", "name": "2"}]}}).encode()
+        chapter2_ok = json.dumps({"code": 200, "results": {"chapter": {
+            "contents": [{"url": "https://img.example/c1x.jpg"}], "words": [0]}}}).encode()
+        list_ok = json.dumps({"code": 200, "results": {"list": [{"path_word": "pw"}]}}).encode()
+        msg_210 = json.dumps({"code": 210, "message": "請到官網更新最新APP"}).encode()
+        return {
+            "list": (200, list_ok, 50),
+            "detail": (200, detail_ok, 60),
+            "chapters": (200, chapters_ok, 70),
+            "chapter2": (200, chapter2_ok, 80),
+            "query": (200, json.dumps({"code": 200, "results": {"collect": None}}).encode(), 40),
+            "image": (200, fake_jpeg, 30),
+            "210": (200, msg_210, 45),
+            "err": ("ERR", b"timeout", 500),
+        }
+
+    def _run_copy_probe(self, overrides):
+        """overrides: {(endpoint_substr, kind): kind} —— 命中则用该 kind 的伪响应。"""
+        fake_jpeg = b"\xff\xd8\xff" + b"0" * 32
+        table = self._copy_routes(fake_jpeg)
+        original_request = MODULE.http_req
+
+        def fake(url, **kwargs):
+            kind = None
+            if url.endswith("/api/v3/comics?limit=1"):
+                kind = "list"
+            elif "/api/v3/comic2/" in url and url.endswith("platform=3"):
+                kind = "detail"
+            elif "/chapters?" in url:
+                kind = "chapters"
+            elif "/chapter2/" in url:
+                kind = "chapter2"
+            elif url.endswith("/query"):
+                kind = "query"
+            elif "img.example" in url:
+                kind = "image"
+            for (sub, k), override in overrides.items():
+                if sub in url and k == kind:
+                    kind = override
+                    break
+            return table[kind]
+
+        try:
+            MODULE.http_req = fake
+            return MODULE.e2e_copy_manga(tempfile.mkdtemp())
+        finally:
+            MODULE.http_req = original_request
+
+    def test_copy_probe_fails_over_when_primary_mirror_returns_210(self):
+        """主镜像列表正常、详情 210 时, 应换下一个镜像走完整条链路而不是判整源异常。"""
+        res = self._run_copy_probe({
+            ("api.copy2000.online", "detail"): "210",
+            ("api.copy-manga.com", "detail"): "210",
+        })
+        self.assertEqual(res["verdict"], "OK_CONTENT")
+        self.assertTrue(any("api.mangacopy.com" in s for s in res["steps"]))
+
+    def test_copy_probe_reports_risk_control_when_every_mirror_is_210(self):
+        """全部镜像详情都 210 时判风控, 不是 ERROR —— 站点活着, 只是当前出口被限制。"""
+        res = self._run_copy_probe({
+            (ep, "detail"): "210" for ep in MODULE.COPY_ENDPOINTS
+        })
+        self.assertEqual(res["verdict"], "RISK_CONTROL")
+        self.assertEqual(res["code"], 210)
+        self.assertIn("210", res["detail"])
+
+    def test_copy_probe_fails_over_when_primary_mirror_connection_drops(self):
+        """主镜像详情连接被掐断(ERR)时同样应换镜像, 这正是 Issue #18 的告警形态。"""
+        res = self._run_copy_probe({
+            ("api.copy-manga.com", "detail"): "err",
+            ("api.copy-manga.com", "chapters"): "err",
+        })
+        self.assertEqual(res["verdict"], "OK_CONTENT")
+
 
 if __name__ == "__main__":
     unittest.main()
