@@ -14,6 +14,7 @@
 - **拷贝漫画 (`copy_manga.js` v1.6.2)：详情/章节接口跨镜像故障转移（Issue #18）**：实测同一请求在 `api.copy2000.online` / `api.copy-manga.com` 被 210 风控（"請到官網更新最新APP…"），而 `api.mangacopy.com` / `api.copy202601.com` 正常返回；且部分镜像把 210 放在 HTTP 状态码、部分放在 200 响应的 `body.code` 里。原 `loadInfo` 只打 `this.apiUrl` 一个镜像，单镜像风控即整源详情失败。现详情与章节列表逐镜像重试（记住上次可用镜像）、`loadEp` 210 先换镜像再判定失败、收藏查询失败不再拖垮详情页；`index.json` 同步 1.6.2。
 - **探针 (`scripts/e2e_health_check.py`)：`e2e_copy_manga` 逐步骤镜像故障转移**：原来列表成功后详情/章节只打命中的那一个镜像，被 210 或连接掐断就报 `章节接口异常响应 (HTTP ERR)`（Issue #18 告警原文）。现详情、章节、章节图片三步都按镜像逐个重试，只有全部镜像同一步失败才出结论；全部镜像 210 判 `RISK_CONTROL` 而非 `ERROR`，并识别 `body.code` 形式的 210。
 - 新增 3 项离线单测（探针镜像故障转移 / 全镜像 210 判风控 / 连接掐断换镜像）与 6 项 JS 测试（`tests/test_copy_manga_failover.cjs`：详情 210 换线、章节 210 换线、全镜像 210 报错文案、收藏查询失败容错、`loadEp` 换线与全镜像阻断）。
+- **告警 Issue 自动销单改为按 Issue 维度（`scripts/alert_issues.py`）**：旧 workflow 逻辑要求「所有告警源都恢复」才关闭 Issue，而 51漫画/布卡漫画站点下线会长期保持告警，`outstanding` 永不为 0，导致已恢复源的 Issue（#17 CCC、#18 拷贝漫画）永远关不掉，且每轮往每个 Issue 重复发「部分恢复」评论。现每个 Issue 只跟踪标题里列出的源，这些源全部恢复即关闭；仅当本轮确实恢复了该 Issue 跟踪的源时才补评论。`e2e_health_check.py` 在 `alert_meta.json` 增加 `outstanding_keys`/`name_to_key`（全量源名映射）；新增 8 项离线单测 `tests/test_alert_issues.py`。#17、#18 已据此销单，#16（51漫画/布卡漫画站点自身故障）保留观察。
 
 ## 2026-12-13
 

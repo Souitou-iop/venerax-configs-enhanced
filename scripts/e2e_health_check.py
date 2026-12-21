@@ -2074,13 +2074,25 @@ def main():
             f.write(alert_title)
         print(f"\n🚨 告警成立: {alert_msg} → {OUT_DIR}/health_check_alert.md")
 
-    # 告警状态机元数据：workflow 据此在全部源恢复后自动销单，恢复部分源时补评论。
+    # 告警状态机元数据：scripts/alert_issues.py 据此按 Issue 维度自动销单/补评论。
+    # 内部 key（recovered_keys/outstanding_keys）供判断，显示名供评论正文使用。
+    # 全量源名 -> 内部 key 映射：历史 Issue 标题里的源可能本轮已不在告警态（如 CCC），
+    # 只看本轮集合会映射不到，导致该 Issue 永远无法判断是否可销单。
+    name_to_key = {}
+    for _key in hhc.PROBES:
+        name_to_key[hhc.PROBES[_key].get('name', _key)] = _key
+        name_to_key[_key] = _key
+    name_to_key['大陆双探活引擎'] = '__mainland_engine__'
+    for _key in hhc.PROBES:
+        name_to_key[f"{hhc.PROBES[_key].get('name', _key)} (主力源)"] = f'core:{_key}'
     with open(os.path.join(OUT_DIR, 'alert_meta.json'), 'w', encoding='utf-8') as f:
         json.dump({'has_alert': has_alert,
                    'triggered': _alert_key_names(triggered),
                    'recovered': _alert_key_names(recovered),
                    'outstanding': _alert_key_names(outstanding),
-                   'recovered_keys': recovered}, f, ensure_ascii=False, indent=2)
+                   'recovered_keys': recovered,
+                   'outstanding_keys': outstanding,
+                   'name_to_key': name_to_key}, f, ensure_ascii=False, indent=2)
 
     # Step 5: 产物输出（全部写入 work/e2e_run/, 不触碰真实 README.md）
     with open(os.path.join(OUT_DIR, 'results.json'), 'w', encoding='utf-8') as f:
