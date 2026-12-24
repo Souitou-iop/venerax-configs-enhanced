@@ -36,7 +36,7 @@ class Ikm extends ComicSource {
   // 基础配置
   name = "爱看漫";
   key = "ikmmh";
-  version = "1.0.6";
+  version = "1.0.9";
   minAppVersion = "1.0.0";
   url = "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/ikmmh.js";
   // 常量定义
@@ -54,6 +54,59 @@ class Ikm extends ComicSource {
     "Accept-Encoding": "gzip",
     "X-Requested-With": "XMLHttpRequest",
   };
+  // 仅用于无写入的章节读取，HTTP 拒绝、限流和解析错误不重试。
+  static async readRequest(request) {
+    try {
+      return await request();
+    } catch (error) {
+      if (!/connection (?:reset|closed)|handshake|timeout|timed out|unexpected eof/i.test(String(error))) throw error;
+      return request();
+    }
+  }
+
+  // 新版公开阅读页按连续页码分批返回图片。遇到权限或限流响应立即停止。
+  static async readerImages(slots, epId) {
+    const first = slots[0].attributes;
+    const id = first["data-chapter-id"];
+    const aid = first["data-aid"];
+    const token = first["data-ctok"];
+    const start = Number(first["data-pic-index"]);
+    if (!/^\d+$/.test(id) || !/^\d+$/.test(aid) || !token ||
+        !Number.isInteger(start) || start < 0 ||
+        epId !== Ikm.baseUrl + "/chapter/" + aid + "/" + id + ".html") {
+      throw new Error("章节信息不完整，请刷新目录");
+    }
+    for (let i = 0; i < slots.length; i++) {
+      const attrs = slots[i].attributes;
+      if (attrs["data-chapter-id"] !== id || Number(attrs["data-pic-index"]) !== start + i) {
+        throw new Error("章节页码不连续，请刷新章节");
+      }
+    }
+    const images = [];
+    const limit = 5;
+    for (let pos = 0; pos < slots.length; pos += limit) {
+      const response = await Ikm.readRequest(() => Network.post(
+        Ikm.baseUrl + "/api/comic/read/pics",
+        { ...Ikm.jsonHead, Origin: Ikm.baseUrl, Referer: epId },
+        `id=${id}&aid=${aid}&offset=${start + pos}&limit=${limit}` +
+          `&ctok=${encodeURIComponent(token)}&js_ver=p1a-20261202`
+      ));
+      if (response.status === 429) throw new Error("请求过于频繁，请稍后再试（429）");
+      if (response.status !== 200) throw new Error(`站点未提供章节图片（HTTP ${response.status}）`);
+      const result = JSON.parse(response.body);
+      const pics = result?.data?.pic;
+      if (Number(result?.code) !== 1 || !Array.isArray(pics) ||
+          pics.length !== Math.min(limit, slots.length - pos)) {
+        throw new Error("站点未返回完整的章节图片");
+      }
+      for (const page of pics) {
+        if (!/^https?:\/\//i.test(page?.pic || "")) throw new Error("正文图片地址无效");
+        images.push(page.pic);
+      }
+    }
+    return images;
+  }
+
   // 统一缩略图加载配置
   static thumbConfig = (url) => ({
     headers: {
@@ -138,6 +191,23 @@ class Ikm extends ComicSource {
               .querySelectorAll("div.module-day-fir > div.item")
               .map(parseComic),
           };
+          if (!result["本周推荐"].length && !result["今日更新"].length) {
+            result = {};
+            for (const section of document.querySelectorAll(".mult")) {
+              const heading = section.querySelector(".mult-title")?.text.trim();
+              if (!heading) continue;
+              const cards = [];
+              for (const link of section.querySelectorAll("li.card a[href^='/book/']")) {
+                const title = link.querySelector(".card-title")?.text.trim().split("~")[0];
+                const image = link.querySelector("img")?.attributes;
+                if (!title || !image) continue;
+                cards.push({ title, id: Ikm.baseUrl + link.attributes.href,
+                  cover: image["data-src"] || image.src || "" });
+              }
+              if (cards.length) result[heading] = cards;
+            }
+            if (!Object.keys(result).length) throw new Error("未找到首页作品");
+          }
           Ikm.exploreCache = { time: Date.now(), data: result };
           return result;
         } catch (err) {
@@ -469,32 +539,40 @@ class Ikm extends ComicSource {
         console.error("加载收藏页失败:", error);
       }
       let comicId = id.match(/\d+/)[0];
-      // 并发获取详情页 + 章节 API (两者互不依赖, 原串行浪费一个 RTT)
-      let [res, epRes] = await Promise.all([
-        Network.get(id, Ikm.webHeaders).then((r) =>
-          needPassValidator(r.body) ? Network.get(id, Ikm.webHeaders) : r
-        ),
-        Network.get(
+      // 新版目录已随详情页返回，只有旧版页面需要单独请求章节接口。
+      let res = await Network.get(id, Ikm.webHeaders);
+      if (needPassValidator(res.body)) res = await Network.get(id, Ikm.webHeaders);
+      if (res.status !== 200) throw new Error(`详情请求失败：${res.status}`);
+      const document = new HtmlDocument(res.body);
+      const eps = new Map();
+      for (const link of document.querySelectorAll("a.comic-chapter-link")) {
+        const href = link.attributes.href || "";
+        if (!href.startsWith("/chapter/" + comicId + "/")) continue;
+        eps.set(Ikm.baseUrl + href, link.attributes.title || link.text.trim());
+      }
+      if (!eps.size) {
+        const epRes = await Network.get(
           `${Ikm.baseUrl}/api/comic/zyz/chapterlink?id=${comicId}`,
-          {
-            ...Ikm.jsonHead,
-            "referer": id,
-          }
-        ),
-      ]);
-      let document = new HtmlDocument(res.body);
-      let epData = JSON.parse(epRes.body);
-      let eps = new Map();
-      if (epData.data && epData.data.length > 0 && epData.data[0].list) {
-        epData.data[0].list.forEach((e) => {
-          let title = e.name;
-          let id = `${Ikm.baseUrl}${e.url}`;
-          eps.set(id, title);
-        });
-      } else {
-        throw new Error(`章节数据格式异常`);
+          { ...Ikm.jsonHead, referer: id }
+        );
+        if (epRes.status !== 200 || !epRes.body?.trim()) throw new Error("章节列表为空");
+        const list = JSON.parse(epRes.body)?.data?.[0]?.list;
+        if (!Array.isArray(list) || !list.length) throw new Error("章节数据格式异常");
+        for (const item of list) eps.set(Ikm.baseUrl + item.url, item.name);
       }
 
+      const meta = key => document.querySelector(`meta[property="og:${key}"]`)?.attributes.content || "";
+      if (meta("title") && !document.querySelector("div.book-hero__detail")) {
+        return {
+          title: meta("title"), cover: meta("image"), description: meta("description"),
+          tags: {
+            "作者": [meta("novel:author")].filter(Boolean),
+            "更新": [meta("novel:update_time")].filter(Boolean),
+            "标签": meta("novel:category").split(",").filter(Boolean),
+          },
+          chapters: eps, isFavorite, recommend: [],
+        };
+      }
       let title = document.querySelector(
         "div.book-hero__detail > div.title"
       ).text;
@@ -542,31 +620,30 @@ class Ikm extends ComicSource {
     onThumbnailLoad: Ikm.thumbConfig,
     loadEp: async (comicId, epId) => {
       try {
-        let res = await Network.get(epId, Ikm.webHeaders);
+        let res = await Ikm.readRequest(() => Network.get(epId, Ikm.webHeaders));
 
         if (needPassValidator(res.body)) {
           // rePost
           res = await Network.get(epId, Ikm.webHeaders);
         }
 
-        let document = new HtmlDocument(res.body);
-        return {
-          images: document
-            .querySelectorAll("img.lazy")
-            .map((e) => e.attributes["data-src"]),
-        };
+        if (res.status !== 200) throw new Error(`章节请求失败（HTTP ${res.status}）`);
+        const document = new HtmlDocument(res.body);
+        const slots = document.querySelectorAll("#imgsec .reader-pic-slot");
+        const images = slots.length
+          ? await Ikm.readerImages(slots, epId)
+          : document.querySelectorAll("img.lazy")
+              .map(e => e.attributes["data-src"]).filter(Boolean);
+        if (!images.length) throw new Error("章节页没有正文图片");
+        return { images };
       } catch (err) {
-        throw new Error(`加载章节失败：${err.message}`);
+        throw new Error(`加载章节失败：${err?.message || err}`);
       }
     },
     onImageLoad: (url, comicId, epId) => {
-      return {
-        url,
-        headers: {
-          ...Ikm.webHeaders,
-          "referer": epId,
-        },
-      };
+      const headers = { ...Ikm.webHeaders, referer: epId };
+      // 图片传输偶发中断。重试沿用原地址和章节来源，第二次不再提供回调。
+      return { url, headers, onLoadFailed: () => ({ url, headers }) };
     },
   };
 }

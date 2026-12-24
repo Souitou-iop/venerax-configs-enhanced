@@ -38,8 +38,7 @@ sources:
   ikmmh:
     keyword: ''
     exempt: true
-    exempt_reason: 对海外/机房网络软封锁(恒 200+空结果, 无结构化 403 证据); 空结果按
-      P0-2 不套用环境受限归类, 恢复验收需可信样本或站点侧放行
+    exempt_reason: 新加坡手机样本已取到正文，日本入口曾返回 403；待确认 CI 环境能稳定访问后恢复线上验收
   ManHuaGui:
     keyword: 斗罗大陆
   jm:

@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 
-const { execFileSync } = require("child_process");
-const path = require("path");
-
-const repoRoot = path.resolve(__dirname, "..");
+const fs = require("node:fs");
+const path = require("node:path");
+const { isConfigFile, listChangedFiles } = require("./config-files.cjs");
 const baseRef = process.env.GITHUB_BASE_REF
   ? `origin/${process.env.GITHUB_BASE_REF}`
   : process.argv[2];
@@ -13,29 +12,6 @@ if (!baseRef) {
   process.exit(1);
 }
 
-const output = execGit(["diff", "--name-only", `${baseRef}...HEAD`]);
-const files = output
-  .split("\n")
-  .map((line) => line.trim())
-  .filter(Boolean)
-  .filter(isConfigFile)
-  .sort();
-
-for (const file of files) {
-  console.log(file);
-}
-
-function isConfigFile(filePath) {
-  if (!filePath.endsWith(".js")) {
-    return false;
-  }
-  const baseName = path.basename(filePath);
-  return !baseName.startsWith("_");
-}
-
-function execGit(args) {
-  return execFileSync("git", args, {
-    cwd: repoRoot,
-    encoding: "utf8",
-  }).trim();
+for (const file of listChangedFiles(baseRef).filter(isConfigFile).sort()) {
+  if (fs.existsSync(path.join(__dirname, "..", file))) console.log(file);
 }

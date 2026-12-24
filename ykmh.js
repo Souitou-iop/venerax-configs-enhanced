@@ -2,7 +2,7 @@
 class YKMHSource extends ComicSource {
     name = "优酷漫画"
     key = "ykmh"
-    version = "1.0.1"
+    version = "1.0.2"
     minAppVersion = "1.4.0"
     url = "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/ykmh.js"
 
@@ -263,7 +263,7 @@ class YKMHSource extends ComicSource {
         "诱惑": "youhuo",
         "杂志": "zazhi",
         "脑洞": "naodong",
-        "其它": "qita3",
+        "其它": "qita",
         "#恐怖": "kongbu2",
         "#C105": "C105",
         "权谋": "quanmou",
@@ -273,7 +273,6 @@ class YKMHSource extends ComicSource {
         "台湾": "taiwan",
         "欧美": "oumei",
         "韩国": "hanguo",
-        "其它": "qita",
         "儿童漫画": "ertong",
         "少年漫画": "shaonian",
         "少女漫画": "shaonv",
@@ -308,10 +307,8 @@ class YKMHSource extends ComicSource {
 
     categoryComics = {
         load: async (category, param, options, page) => {
-            let sort = "";
-            temp = options[1].split("-")[0]
-            if(temp==0){sort=""}else{sort="-"}
-            sort = sort + options[0].split("-")[0]
+            const direction = options[1].split("-")[0];
+            const sort = (direction === "0" ? "" : "-") + options[0].split("-")[0];
             let url;
             if (param === "" || param === undefined) {
                 url = `https://www.ykmh.net/list/${sort}/?page=${page}`;

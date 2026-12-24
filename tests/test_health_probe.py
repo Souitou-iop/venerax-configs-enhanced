@@ -306,12 +306,23 @@ class HealthProbeTests(unittest.TestCase):
         self.assertIn("章节缺少解密载荷/脚本", res["detail"])
         self.assertFalse(responses)
 
-    def test_ccc_success_requires_a_real_jpeg_response(self):
+    def test_mangadex_verification_is_not_a_json_parse_failure(self):
+        from unittest.mock import patch
+        challenge = b"<html><title>MangaDex - Browser verification...</title></html>"
+        with patch.object(MODULE, "http_req", return_value=(200, challenge, 12)):
+            result = MODULE.e2e_mangadex()
+        self.assertEqual(result["verdict"], "BLOCKED")
+        self.assertIn("浏览器验证", result["detail"])
+        with patch.object(MODULE, "http_req", return_value=(200, b"<html>bad gateway</html>", 12)):
+            self.assertEqual(MODULE.e2e_mangadex()["verdict"], "ERROR")
+
+    def test_ccc_image_headers(self):
         official_image = "https://storage.googleapis.com/creative-comic-collection-reader-private/page.jpg"
         details = {"chapters": [{"id": 7788, "access": {"kind": "free"}},
                                 {"id": 7789, "access": {"kind": "paid"}}]}
         session = {"batch": {"images": [{"url": official_image}]}}
         for fake_img, expected in [(b"\xff\xd8\xff" + b"x" * 12, "OK_CONTENT"),
+                                   (b"RIFF1234WEBPVP8 ", "OK_CONTENT"),
                                    (b"<html>blocked</html>", "ERROR")]:
             requests = []
             pending = [(200, json.dumps(details).encode(), 20),
@@ -362,6 +373,9 @@ class HealthProbeTests(unittest.TestCase):
             MODULE.in_ccc_maintenance = original_check
 
         self.assertEqual(res["verdict"], "BLOCKED")
+        report = MODULE.build_problem_report({"ccc": res})
+        self.assertIn("请求被拦截", report)
+        self.assertNotIn("维护窗口", report)
 
     def test_maintenance_does_not_recover_alerted_source(self):
         original_out = MODULE.OUT_DIR

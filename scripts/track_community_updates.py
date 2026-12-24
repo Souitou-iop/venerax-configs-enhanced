@@ -8,7 +8,6 @@ import json
 import os
 import sys
 import urllib.request
-import time
 from datetime import datetime, timezone, timedelta
 
 TRACKED_REPOSITORIES = [
@@ -112,7 +111,7 @@ def main():
     has_updates = bool(new_sources or version_bumps)
     date_str = get_dual_time_str(True)
     
-    md = f"## 🔍 社区漫画源更新巡检报告\n\n"
+    md = "## 🔍 社区漫画源更新巡检报告\n\n"
     md += f"**巡检时间**：{date_str}\n\n"
     
     if not has_updates:

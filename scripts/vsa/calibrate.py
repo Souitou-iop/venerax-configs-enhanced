@@ -170,14 +170,14 @@ def main():
 def _emit(key: str, name: str, sc: SourceTestConfig, note: str) -> list[str]:
     out = [f"  {key}:"]
     if sc.entry == "explore":
-        out.append(f"    entry: explore")
+        out.append("    entry: explore")
         out.append(f"    explore_index: {sc.explore_index}")
     else:
         out.append(f"    keyword: \"{sc.keyword}\"")
     if sc.expect == "blocked":
         out.append("    expect: blocked")
         reason = sc.blocked_reason.replace("\n", " ")
-        out.append(f"    blocked_reason: >-")
+        out.append("    blocked_reason: >-")
         out.append(f"      {reason}")
         if sc.blocked_patterns:
             out.append("    blocked_patterns:")

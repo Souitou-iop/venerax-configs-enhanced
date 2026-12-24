@@ -11,7 +11,7 @@ class Comick extends ComicSource {
 
     name = "comick"
     key = "comick"
-    version = "1.2.2"
+    version = "1.2.3"
     minAppVersion = "1.4.0"
     // update url
     url = "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/comick.js"
@@ -449,7 +449,7 @@ class Comick extends ComicSource {
 
             url += params.join('&');
             let headers = Comick.getRandomHeaders();
-            let res = await Network.get(url=url, headers=headers);
+            let res = await Network.get(url, headers);
             if (res.status !== 200) throw "Request Error: " + res.status;
 
             let mangaList = JSON.parse(res.body).data;
@@ -472,7 +472,7 @@ class Comick extends ComicSource {
         load: async (keyword, options, page) => {
             let headers = Comick.getRandomHeaders();
             let url = `https://comick.art/search?q=${keyword}&page=${page}`;
-            let res = await Network.get(url=url, headers=headers);
+            let res = await Network.get(url, headers);
             if (res.status !== 200) {
                 throw `Invalid status code: ${res.status}`;
             }

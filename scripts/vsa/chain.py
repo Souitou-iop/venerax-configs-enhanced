@@ -372,6 +372,19 @@ def _download_head(url: str, headers: dict, timeout: int, allow_local: bool = Fa
         return "ERR", b"", str(e)[:120]
 
 
+def _runner_payload(proc) -> dict:
+    """Runner 输出的最后一行必须是带布尔 ok 的 JSON 对象。"""
+    try:
+        data = json.loads(proc.stdout.strip().splitlines()[-1])
+    except (json.JSONDecodeError, IndexError):
+        data = None
+    if (not isinstance(data, dict) or not isinstance(data.get("ok"), bool)
+            or (data["ok"] and proc.returncode != 0)):
+        return {"ok": False, "error_origin": "runner", "error_code": "RUNNER_PROTOCOL_ERROR",
+                "error": f"RUNNER_PROTOCOL_ERROR: invalid result (exit {proc.returncode})"}
+    return data
+
+
 def verify_images_via_runner(runner: Path, js_path: Path, key: str, comic_id: str, ep_id: str,
                              data_dir: Path, count: int, timeout: int,
                              allow_local: bool = False) -> dict:
@@ -387,11 +400,7 @@ def verify_images_via_runner(runner: Path, js_path: Path, key: str, comic_id: st
     except sp.TimeoutExpired:
         return {"ok": False, "error": f"runner timeout after {timeout}s",
                 "error_code": "RUNNER_TIMEOUT", "error_origin": "runner"}
-    try:
-        payload = json.loads(proc.stdout.strip().splitlines()[-1])
-    except (json.JSONDecodeError, IndexError):
-        return {"ok": False, "error": f"runner 输出异常: {proc.stdout[:100]!r} {proc.stderr[:120]!r}",
-                "error_code": "RUNNER_PROTOCOL_ERROR"}
+    payload = _runner_payload(proc)
     if not payload.get("ok"):
         payload.setdefault("error_code", "RUNNER_FAILED")
         return payload
@@ -438,12 +447,7 @@ class RunnerContext:
         except sp.TimeoutExpired:
             return CmdResult(ok=False, exit_code=124, stdout="",
                              stderr=f"RUNNER_TIMEOUT after {timeout}s", elapsed_ms=int(timeout * 1000))
-        try:
-            payload = json.loads(proc.stdout.strip().splitlines()[-1])
-        except (json.JSONDecodeError, IndexError):
-            return CmdResult(ok=False, exit_code=proc.returncode, stdout=proc.stdout,
-                             stderr=f"RUNNER_PROTOCOL_ERROR: {proc.stderr[:150]}",
-                             elapsed_ms=int((time.time() - t0) * 1000))
+        payload = _runner_payload(proc)
         return CmdResult(ok=proc.returncode == 0 and bool(payload.get("ok")),
                          exit_code=proc.returncode, stdout=proc.stdout,
                          stderr=str(payload.get("error", "")) if not payload.get("ok") else "",
@@ -540,7 +544,7 @@ def run_source(rt: VeneraRuntime, js_path: Path, cfg: SourceTestConfig,
 
     # ---- metadata 与 index.json 对齐 ----
     meta = (r.payload or {}).get("meta") or rt.parse_loaded(r)
-    if not meta:
+    if not isinstance(meta, dict) or not meta.get("key") or not meta.get("version"):
         res.add("metadata", STATE_FAIL, "无法从加载输出解析 key/name/version",
                 error_code="SOURCE_METADATA_MISMATCH")
         res.state = STATE_FAIL
@@ -571,20 +575,24 @@ def run_source(rt: VeneraRuntime, js_path: Path, cfg: SourceTestConfig,
         stage = "search"
         label = f"search '{cfg.keyword}'"
     if not r.ok:
+        infra = runner_infra_error(r)
+        if infra:
+            return finish_infra(stage, r, infra)
         return finish_failed(stage, r, f" [{label}]")
     payload = r.json
     comics = (payload or {}).get("data") or []
     # 兼容 multiPartPage explore 结构: data = [{title, comics: [...]}, ...]
-    if comics and isinstance(comics[0], dict) and "comics" in comics[0]:
+    if isinstance(comics, list) and comics and isinstance(comics[0], dict) and "comics" in comics[0]:
         flat = []
         for section in comics:
-            flat.extend(section.get("comics") or [])
+            if isinstance(section, dict) and isinstance(section.get("comics"), list):
+                flat.extend(section["comics"])
         comics = flat
     if not isinstance(comics, list) or not comics:
         return finish_failed(stage, r, f" [{label} 无结果或结构异常]")
     idx = min(cfg.result_index, len(comics) - 1)
     target = comics[idx]
-    comic_id = str(target.get("id", ""))
+    comic_id = str(target["id"]).strip() if isinstance(target, dict) and target.get("id") is not None else ""
     if not comic_id:
         res.add(stage, STATE_FAIL, f"{label} 结果第 {idx} 条缺 id", r.elapsed_ms,
                 error_code="SOURCE_SEARCH_PARSE_ERROR", evidence={"evidence_type": "js_error"})
@@ -598,13 +606,16 @@ def run_source(rt: VeneraRuntime, js_path: Path, cfg: SourceTestConfig,
 
     # 条目候选(条目方差时 info 空章节可换下一条目重试)
     alt_candidates = []
-    for j, item in enumerate(comics):
-        if j == idx:
+    seen_comics = {comic_id}
+    for item in comics:
+        if not isinstance(item, dict) or item.get("id") is None:
             continue
-        cid2 = str(item.get("id", ""))
-        if cid2 and cid2 != comic_id:
+        cid2 = str(item["id"]).strip()
+        if cid2 and cid2 not in seen_comics:
+            seen_comics.add(cid2)
             alt_candidates.append((cid2, str(item.get("title", ""))[:30]))
-    alt_candidates = alt_candidates[:2]
+            if len(alt_candidates) == 2:
+                break
 
     # ---- info(空章节自动换条目重试) ----
     info_attempts = [(comic_id, str(target.get("title", ""))[:30])] + alt_candidates
@@ -616,20 +627,20 @@ def run_source(rt: VeneraRuntime, js_path: Path, cfg: SourceTestConfig,
     for cand_id, cand_title in info_attempts:
         r = runner.info(cfg.key, cand_id, vsa_cfg.timeout_stage)
         if not r.ok:
+            infra = runner_infra_error(r)
+            if infra:
+                return finish_infra("info", r, infra)
             info_detail_parts.append(f"{cand_title}: {r.err_brief[:50]}")
             continue
         payload = r.json
         data = (payload or {}).get("data") or {}
-        chapters = data.get("chapters") or {}
+        chapters = data.get("chapters") if isinstance(data, dict) else None
         if isinstance(chapters, dict) and chapters:
             comic_id = cand_id
             break
         info_detail_parts.append(f"{cand_title}: 章节为空")
         chapters = None
     if r is None or chapters is None or not isinstance(chapters, dict) or not chapters:
-        infra = runner_infra_error(r) if r else None
-        if infra:
-            return finish_infra("info", r, infra)
         state, code, evidence = classify_failure("info", (r.stderr if r else "") or "章节数据缺失", patterns)
         detail = "; ".join(info_detail_parts) or f"章节数据缺失: {str(payload)[:100]}"
         res.add("info", state, detail, r.elapsed_ms if r else 0, error_code=code, evidence=evidence)
@@ -684,17 +695,17 @@ def run_source(rt: VeneraRuntime, js_path: Path, cfg: SourceTestConfig,
         if r.ok:
             payload = r.json
             imgs = (payload or {}).get("data") or []
-            images = [u for u in imgs if isinstance(u, str) and u.startswith("http")]
+            images = [u for u in imgs if isinstance(u, str) and u.startswith(("http://", "https://"))] if isinstance(imgs, list) else []
             if images:
                 used_ep_id = cand_id
                 break
             attempts.append(f"{cand_label}: 空图片列表")
         else:
+            infra = runner_infra_error(r)
+            if infra:
+                return finish_infra("pages", r, infra)
             attempts.append(f"{cand_label}: {r.err_brief[:60]}")
     if not r or not images:
-        infra = runner_infra_error(r) if r else None
-        if infra:
-            return finish_infra("pages", r, infra)
         state, code, evidence = classify_failure("pages", (r.stderr if r else "") or "; ".join(attempts), patterns)
         detail = "; ".join(attempts) or "pages 未执行"
         res.add("pages", state, detail, r.elapsed_ms if r else 0, error_code=code, evidence=evidence)
@@ -726,7 +737,8 @@ def run_source(rt: VeneraRuntime, js_path: Path, cfg: SourceTestConfig,
             runner.binary, js_path, cfg.key, comic_id, str(used_ep_id),
             runner.data_dir or Path("/tmp/vsa_data"), requested, vsa_cfg.timeout_image + 60,
             allow_local=allow_local)
-        if runner_payload.get("error_code") in ("RUNNER_PROTOCOL_ERROR", "RUNNER_EXCEPTION"):
+        if (runner_payload.get("error_origin") == "runner"
+                or runner_payload.get("error_code") in ("RUNNER_PROTOCOL_ERROR", "RUNNER_EXCEPTION")):
             if runner.strict:
                 res.add("image", STATE_ERROR,
                         f"Runner 协议/执行异常: {runner_payload.get('error', '')[:120]}",
@@ -734,6 +746,7 @@ def run_source(rt: VeneraRuntime, js_path: Path, cfg: SourceTestConfig,
                         evidence={"evidence_type": "runner"})
                 res.state = STATE_ERROR
                 res.error_code = runner_payload.get("error_code", "RUNNER_PROTOCOL_ERROR")
+                res.evidence["evidence_type"] = "runner"
                 return res
             runner_payload = None  # limited: 降级静态诊断
 

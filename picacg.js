@@ -3,7 +3,7 @@ class Picacg extends ComicSource {
 
     key = "picacg"
 
-    version = "1.0.9"
+    version = "1.0.10"
 
     minAppVersion = "1.0.0"
 
@@ -975,7 +975,6 @@ class Picacg extends ComicSource {
             'App channel': "分流",
             'Favorite sort': "收藏排序",
             'Sort': "排序",
-            'Categories': "分类",
             'Punch in': "每日打卡",
             'Punch': "打卡",
         },
@@ -1000,7 +999,6 @@ class Picacg extends ComicSource {
             'App channel': "分流",
             'Favorite sort': "收藏排序",
             'Sort': "排序",
-            'Categories': "分類",
             'Punch in': "每日打卡",
             'Punch': "打卡",
         },

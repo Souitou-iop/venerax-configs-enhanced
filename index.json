@@ -3,8 +3,8 @@
     "name": "拷贝漫画",
     "fileName": "copy_manga.js",
     "key": "copy_manga",
-    "version": "1.6.2",
-    "description": "详情/章节接口跨镜像故障转移：单镜像 210 或断连时自动换线，兼容 HTTP 210 与 body.code 210",
+    "version": "1.6.4",
+    "description": "首页连接失败或返回空列表时自动换线；详情、章节支持跨镜像重试",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/copy_manga.js"
   },
   {
@@ -19,7 +19,7 @@
     "name": "MangaDex",
     "fileName": "manga_dex.js",
     "key": "manga_dex",
-    "version": "1.2.1",
+    "version": "1.2.3",
     "description": "国际多语言日漫主力源：官方 API、中文/日文语言筛选与章节聚合",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/manga_dex.js"
   },
@@ -51,8 +51,9 @@
     "name": "爱看漫",
     "fileName": "ikmmh.js",
     "key": "ikmmh",
-    "version": "1.0.6",
-    "description": "爱看漫：详情与章节并发拉取，新增探索页5分钟轻量缓存"
+    "version": "1.0.9",
+    "description": "适配新版目录和分批加载的正文图，保留旧版静态图片解析",
+    "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/ikmmh.js"
   },
   {
     "name": "漫画柜",
@@ -66,14 +67,15 @@
     "name": "禁漫天堂",
     "fileName": "jm.js",
     "key": "jm",
-    "version": "1.4.4",
-    "description": "18comic核心站：支持官方5条线路自动故障转移、12h域名缓存与打乱算法对齐"
+    "version": "1.4.5",
+    "description": "18comic核心站：支持官方5条线路自动故障转移、12h域名缓存与打乱算法对齐",
+    "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/jm.js"
   },
   {
     "name": "Picacg / 哔咔",
     "fileName": "picacg.js",
     "key": "picacg",
-    "version": "1.0.9",
+    "version": "1.0.10",
     "description": "需登录使用：专题接口、搜索分类筛选、401 重登录与评论签名修正；登录后正文尚未验证",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/picacg.js"
   },
@@ -89,22 +91,25 @@
     "name": "nhentai",
     "fileName": "nhentai.js",
     "key": "nhentai",
-    "version": "2.0.0",
-    "description": "热门单本同人志：适配官方 v2 嵌套 JSON 结构，单本画廊切章注入与60s防限频缓存"
+    "version": "2.0.1",
+    "description": "热门单本同人志：适配官方 v2 嵌套 JSON 结构，单本画廊切章注入与60s防限频缓存",
+    "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/nhentai.js"
   },
   {
     "name": "hitomi.la",
     "fileName": "hitomi.js",
     "key": "hitomi",
-    "version": "2.0.1",
-    "description": "高清图库：集成 galleryblock/nozomi LRU 缓存与 B-tree 搜索去重加速"
+    "version": "2.0.2",
+    "description": "高清图库：集成 galleryblock/nozomi LRU 缓存与 B-tree 搜索去重加速",
+    "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/hitomi.js"
   },
   {
     "name": "紳士漫畫",
     "fileName": "wnacg.js",
     "key": "wnacg",
-    "version": "2.0.2",
-    "description": "紳士漫畫：修复移动端UA选择器崩溃，支持标题作者/社团提取与4重搜索排序"
+    "version": "2.0.3",
+    "description": "紳士漫畫：修复移动端UA选择器崩溃，支持标题作者/社团提取与4重搜索排序",
+    "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/wnacg.js"
   },
   {
     "name": "少年ジャンプ＋",
@@ -118,15 +123,17 @@
     "name": "カドコミ",
     "fileName": "comic_walker.js",
     "key": "comic_walker",
-    "version": "1.1.0",
-    "description": "角川官方ComicWalker连载生肉漫画：升级至 1.6.0+ 特征，修复版本探活与回调异常"
+    "version": "1.1.1",
+    "description": "角川官方ComicWalker连载生肉漫画：升级至 1.6.0+ 特征，修复版本探活与回调异常",
+    "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/comic_walker.js"
   },
   {
     "name": "CCC追漫台",
     "fileName": "ccc.js",
     "key": "ccc",
-    "version": "1.1.0",
-    "description": "台湾官方 CCC 追漫台：适配新版目录、搜索与公开免费章节；会员章节请到官网阅读"
+    "version": "1.1.1",
+    "description": "台湾官方 CCC 追漫台：适配新版目录、搜索与公开免费章节；会员章节请到官网阅读",
+    "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/ccc.js"
   },
   {
     "name": "51漫画",
@@ -188,7 +195,7 @@
     "name": "comick",
     "fileName": "comick.js",
     "key": "comick",
-    "version": "1.2.2",
+    "version": "1.2.3",
     "description": "多语言漫画：搜索、探索、章节与正文图片；单字符搜索受限",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/comick.js"
   },
@@ -204,7 +211,7 @@
     "name": "热辣漫画",
     "fileName": "hot_manga.js",
     "key": "hot_manga",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "漫画 API：搜索、分类、详情与图片；已验证匿名公开阅读",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/hot_manga.js"
   },
@@ -236,8 +243,8 @@
     "name": "思思漫画",
     "fileName": "sisimanhua.js",
     "key": "sisimanhua",
-    "version": "1.0.1",
-    "description": "中文漫画：搜索、章节与 base64 图片解析；探索分页待复核",
+    "version": "1.0.3",
+    "description": "长目录中途截断时重试一次；识别上游缺失的图片域名",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/sisimanhua.js"
   },
   {
@@ -284,7 +291,7 @@
     "name": "漫画看",
     "fileName": "mhkan.js",
     "key": "mhkan",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "阅读页跳转 reader.hqread.cc 跟随与签名 WebP 图域；详情页 DOM 条目差异兜底",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/mhkan.js"
   },
@@ -356,7 +363,7 @@
     "name": "优酷漫画",
     "fileName": "ykmh.js",
     "key": "ykmh",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "description": "chapterImages 直链图；短时高频可能触发 IP 403，内置低频使用",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/ykmh.js"
   },
@@ -364,8 +371,8 @@
     "name": "次元漫画",
     "fileName": "cycomic.js",
     "key": "cycomic",
-    "version": "1.0.0",
-    "description": "最近更新/人气榜/实时搜索(无分页)；#img-box 章节直链图，图域 tuer.justpic01pt.com:666 非常规端口偶发拒连",
+    "version": "1.0.1",
+    "description": "支持新版延迟加载图片和混合编码地址；部分图床拒绝访问",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/cycomic.js"
   },
   {

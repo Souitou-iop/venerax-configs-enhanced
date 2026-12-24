@@ -902,9 +902,9 @@ function getThumbnailUrl(hash, bigTn) {
 class Hitomi extends ComicSource {
   name = "hitomi.la";
   key = "hitomi";
-  version = "2.0.1";
+  version = "2.0.2";
   minAppVersion = "1.4.6";
-  url = "https://cdn.jsdelivr.net/gh/senran-N/venera-configs@main/hitomi.js";
+  url = "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/hitomi.js";
 
   searchResultCaches = new Map();
   categoryResultCache = undefined;

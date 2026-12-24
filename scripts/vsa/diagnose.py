@@ -214,7 +214,6 @@ def _diagnosis(source: dict) -> dict:
     state = source.get("state")
     code = source.get("error_code") or ""
     stage = source.get("first_failed_stage") or ""
-    evidence = source.get("evidence") or {}
     if state == STATE_ERROR or code.startswith("RUNNER_") or code.startswith("RUNTIME_"):
         return {"category": "RUNTIME_OR_RUNNER", "hypothesis": "验收基础设施异常", "confidence": "high",
                 "next_checks": ["检查 Runner 构建和协议输出", "确认本轮是否有多个源同时 ERROR"]}

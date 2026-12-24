@@ -47,11 +47,11 @@ class Nhentai extends ComicSource {
 
     key = "nhentai"
 
-    version = "2.0.0"
+    version = "2.0.1"
 
     minAppVersion = "1.0.0"
 
-    url = "https://cdn.jsdelivr.net/gh/senran-N/venera-configs@main/nhentai.js"
+    url = "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/nhentai.js"
 
     baseUrl = "https://nhentai.net"
     apiBaseUrl = "https://nhentai.net/api/v2"

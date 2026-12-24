@@ -10,3 +10,9 @@ work/e2e_run/
 work/vsa/
 scripts/vsa_dart/.dart_tool/
 scripts/vsa_dart/build/
+
+# 本地索引、附件、Python 缓存和审查产物
+/.codegraph/
+/.codex-attachments/
+__pycache__/
+/docs/agent-deliverables/

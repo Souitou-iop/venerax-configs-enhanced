@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """
-VeneraX E2E (Content-Level) Health Check — 端到端内容级探针（新一代，试用版）
+VeneraX E2E (Content-Level) Health Check — 端到端内容级探针
 
-与 scripts/hybrid_health_check.py（现行 CI 探针）的核心区别：
-  现行探针只验证「服务器有响应」（读 512 字节 + 403/429/210 也算成功），
-  本脚本验证「真的能读到漫画」：搜索 → 详情 → 章节列表 → 图片 URL → 下载图片字节 → 校验 magic bytes。
+GitHub Actions 使用本脚本按源分级检测。内容级探针验证搜索、详情、章节和图片字节。
 
 判定等级（诚实分类，403/429/210/配额耗尽一律不给绿灯）：
   OK_CONTENT      🟢 端到端正常 —— 真实下载到图片字节并校验通过（content 级）
@@ -13,7 +11,7 @@ VeneraX E2E (Content-Level) Health Check — 端到端内容级探针（新一�
   RISK_CONTROL    🟠 风控/限频 —— 210 限频、每日图片配额耗尽等（服务活着但读不了内容）
   LOGIN_REQUIRED  🟡 需登录 —— 接口正常但内容需要账号
   MAINTENANCE     🟠 官方维护 —— 计划内停服，暂不计入故障/告警
-  BLOCKED         🔴 被拦截 —— 403/429 等（现行探针会把这些亮绿灯，本脚本修复）
+  BLOCKED         🔴 被拦截 —— 403/429 等
   DOWN            ❌ 无法直连
   ERROR           ⚠️ 探测异常（结构变化、解析失败等，需要维护者关注）
 
@@ -21,12 +19,10 @@ VeneraX E2E (Content-Level) Health Check — 端到端内容级探针（新一�
 
 输出（默认写入 work/e2e_run/，绝不修改真实 README.md）：
   results.json                 全量探测明细
-  README_section_preview.md    若采纳本方案，README 将被替换成的新区块预览（含起止标记）
+  README_section_preview.md    供本地查看的快照预览
   step_summary.md              等同 GITHUB_STEP_SUMMARY 的内容
   has_alert.txt / health_check_alert.md  告警产物（与现有 workflow 告警步骤对接）
 
-正式接入 GitHub Actions 时：把 workflow 里 `python scripts/hybrid_health_check.py`
-换成 `python scripts/e2e_health_check.py`，并让 update_readme 真写 README（当前注释保留）。
 """
 
 import json
@@ -37,7 +33,6 @@ import struct
 import sys
 import time
 import argparse
-from pathlib import Path
 import uuid
 import base64
 import hashlib
@@ -52,8 +47,6 @@ from datetime import datetime, timezone, timedelta
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.environ.get('E2E_OUT_DIR') or os.path.join(ROOT, 'work', 'e2e_run')
-PRODUCTION = False
-WRITE_README = False
 KNOWN_RESTRICTED_SOURCES = {'ikmmh', 'ManHuaGui', 'ykmh'}
 BEIJING_TZ = timezone(timedelta(hours=8))
 CCC_MAINTENANCE_START = datetime(2026, 12, 12, 0, 0, tzinfo=BEIJING_TZ)
@@ -72,7 +65,7 @@ UA_BROWSER = ('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) '
 # 会直接返回 404 而不是页面, 探针漏发这个头就会把在线站点判成故障。
 ACCEPT_LANGUAGE_ZH = 'zh-CN,zh;q=0.9'
 
-# 载入现行 hybrid 探针模块：复用其 PROBES 配置、pica 签名、双时间、Globalping 大陆引擎
+# 载入 hybrid 探针模块：复用其 PROBES 配置、pica 签名、双时间、Globalping 大陆引擎
 _spec = importlib.util.spec_from_file_location("hhc", os.path.join(ROOT, 'scripts', 'hybrid_health_check.py'))
 hhc = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(hhc)
@@ -101,6 +94,9 @@ def http_req(url, headers=None, data=None, method="GET", timeout=12, max_bytes=1
         return e.code, body, int((time.time() - t0) * 1000)
     except Exception as e:
         return "ERR", str(e).encode(), int((time.time() - t0) * 1000)
+
+
+IMAGE_FORMATS = {"JPEG", "PNG", "WebP", "GIF", "AVIF"}
 
 
 def img_magic(body):
@@ -411,34 +407,11 @@ def build_problem_report(overseas):
     for k, v in problems:
         explanation = PROBLEM_EXPLAIN[v['verdict']]
         detail = v['detail'] or '—'
-        if k == 'ccc' and v['verdict'] == 'BLOCKED':
-            now = datetime.now(BEIJING_TZ)
-            if now < CCC_MAINTENANCE_START:
-                explanation = '🟠 **计划维护** —— 维护窗口尚未开始'
-            elif now <= CCC_MAINTENANCE_END:
-                explanation = '🟠 **官方维护中** —— 维护窗口内暂不按源代码故障处理'
-            else:
-                explanation = '🔴 **维护窗口已结束仍不可用** —— 需要继续排查服务状态'
-            detail = f'官方维护窗口：{CCC_MAINTENANCE_WINDOW}；{detail}'
         md += f"| **{hhc.PROBES[k]['name']}** | {v['tier']} | {explanation} | {detail} |\n"
     return md + "\n"
 
 
-def mainland_badge(latency_ms, code):
-    """现行 format_badge 的修复版：403/429/210 不再给绿灯。"""
-    if code in ['ERR', None] or latency_ms < 0:
-        return '❌ **无法直连** (阻断)'
-    if code in (401,):
-        return f'🟡 **需登录** (`~{latency_ms}ms`)'
-    if code in (403, 429, 210):
-        return f'🔴 **被拦截/限频** (`HTTP {code}`)'
-    if latency_ms < 500:
-        return f'🟢 **秒开** (`~{latency_ms}ms`)'
-    if latency_ms <= 1500:
-        return f'🟢 **良好** (`~{latency_ms}ms`)'
-    if latency_ms <= 3500:
-        return f'🟡 **偏慢** (`~{latency_ms}ms`)'
-    return f'🟡 **高延迟** (`~{latency_ms}ms`)'
+mainland_badge = hhc.format_badge
 
 # ---------------------------------------------------------------- 内容级 E2E 探针
 
@@ -629,7 +602,7 @@ def e2e_copy_manga(out_dir):
                       detail=f"章节接口异常响应 ({chap_last or '无响应'})", steps=steps)
 
     # --- 章节图片 ---
-    chapter_mirror, first_url, img_210, img_last = None, None, None, None
+    first_url, img_210, img_last = None, None, None
     for ep in [chapter_ep] + [m for m in mirrors if m != chapter_ep]:
         code, body, ms = http_req(
             f"{ep}/api/v3/comic/{path_word}/chapter2/{uuid_}?in_mainland=false",
@@ -647,7 +620,6 @@ def e2e_copy_manga(out_dir):
                     for i, w in enumerate(words):
                         reordered[w] = urls[i]
                     first_url = reordered[0]
-                chapter_mirror = ep
                 break
             except Exception:
                 img_last = "章节结构异常"
@@ -667,7 +639,7 @@ def e2e_copy_manga(out_dir):
     code, body, ms = http_req(first_url, headers=copy_image_headers(), timeout=12)
     kind = img_magic(body)
     steps.append(f"下载图片 → HTTP {code}, {len(body)} 字节 ({ms}ms), 识别 {kind or '非图片'}")
-    if code == 200 and kind in ("JPEG", "PNG", "WebP", "GIF", "AVIF"):
+    if code == 200 and kind in IMAGE_FORMATS:
         return result('OK_CONTENT', 'content', latency=ms, code=200,
                       detail=f"端到端成功: {len(body)} 字节 {kind}", steps=steps)
     return result('ERROR', 'content', code=code,
@@ -742,7 +714,7 @@ def e2e_komiic():
                               timeout=15)
     kind = img_magic(body)
     steps.append(f"下载图片 → HTTP {code}, {len(body)} 字节 ({ms}ms), 识别 {kind or '非图片'}")
-    if code == 200 and kind in ("JPEG", "PNG", "WebP", "GIF", "AVIF"):
+    if code == 200 and kind in IMAGE_FORMATS:
         return result('OK_CONTENT', 'content', latency=ms, code=200,
                       detail=f"端到端成功: {len(body)} 字节 {kind}", steps=steps)
     return result('ERROR', 'content', code=code, detail=f"图片链路失败 ({kind or code})", steps=steps)
@@ -751,11 +723,20 @@ def e2e_komiic():
 def e2e_mangadex():
     """MangaDex：列表 → 章节-feed → at-home 图片服务器 → 下载图片字节。
     feed 不限翻译语言（探针只关心有无真实页面），依次尝试前 3 本漫画防止单本无章节。"""
+    def verification_page(body):
+        return body.lstrip().startswith(b"<") and b"browser verification" in body.lower()
+
+    def blocked(stage):
+        return result("BLOCKED", "content", code=code, latency=ms, steps=steps,
+                      detail=f"MangaDex {stage}返回浏览器验证页面，当前网络无法直接访问 API")
+
     steps = []
     ua = {"User-Agent": "VeneraX-e2e-health-check/1.0"}
     code, body, ms = http_req("https://api.mangadex.org/manga?limit=3&hasAvailableChapters=true",
                               headers=ua, timeout=12)
     steps.append(f"漫画列表 → HTTP {code} ({ms}ms)")
+    if verification_page(body):
+        return blocked("漫画列表")
     if code != 200:
         return result('DOWN' if code == 'ERR' else 'BLOCKED', 'content', code=code, steps=steps)
     try:
@@ -769,6 +750,8 @@ def e2e_mangadex():
             f"https://api.mangadex.org/manga/{manga_id}/feed?limit=1&order[chapter]=desc",
             headers=ua, timeout=12)
         steps.append(f"章节列表 ({manga_id[:8]}…) → HTTP {code} ({ms}ms)")
+        if verification_page(body):
+            return blocked("章节列表")
         if code == 200:
             d = json_body(body)
             try:
@@ -782,6 +765,8 @@ def e2e_mangadex():
 
     code, body, ms = http_req(f"https://api.mangadex.org/at-home/server/{chapter_id}", headers=ua, timeout=12)
     steps.append(f"图片服务器分配 → HTTP {code} ({ms}ms)")
+    if verification_page(body):
+        return blocked("图片服务器")
     if code != 200:
         return result('ERROR', 'content', code=code, steps=steps)
     try:
@@ -793,7 +778,7 @@ def e2e_mangadex():
     code, body, ms = http_req(img_url, headers=ua, timeout=15)
     kind = img_magic(body)
     steps.append(f"下载图片 → HTTP {code}, {len(body)} 字节 ({ms}ms), 识别 {kind or '非图片'}")
-    if code == 200 and kind in ("JPEG", "PNG", "WebP", "GIF", "AVIF"):
+    if code == 200 and kind in IMAGE_FORMATS:
         return result('OK_CONTENT', 'content', latency=ms, code=200,
                       detail=f"端到端成功: {len(body)} 字节 {kind}", steps=steps)
     return result('ERROR', 'content', code=code, detail=f"图片链路失败 ({kind or code})", steps=steps)
@@ -838,7 +823,7 @@ def e2e_nhentai():
                               timeout=15)
     kind = img_magic(body)
     steps.append(f"下载图片 → HTTP {code}, {len(body)} 字节 ({ms}ms), 识别 {kind or '非图片'}")
-    if code == 200 and kind in ("JPEG", "PNG", "WebP", "GIF", "AVIF"):
+    if code == 200 and kind in IMAGE_FORMATS:
         return result('OK_CONTENT', 'content', latency=ms, code=200,
                       detail=f"端到端成功: {len(body)} 字节 {kind}", steps=steps)
     return result('ERROR', 'content', code=code, detail=f"图片链路失败 ({kind or code})", steps=steps)
@@ -878,7 +863,7 @@ def e2e_ehentai():
                               timeout=15)
     kind = img_magic(body)
     steps.append(f"下载缩略图 → HTTP {code}, {len(body)} 字节 ({ms}ms), 识别 {kind or '非图片'}")
-    if code == 200 and kind in ("JPEG", "PNG", "WebP", "GIF", "AVIF"):
+    if code == 200 and kind in IMAGE_FORMATS:
         return result('OK_CONTENT', 'content', latency=ms, code=200,
                       detail=f"端到端成功: {len(body)} 字节 {kind} (ehgt.org 图片域)", steps=steps)
     return result('ERROR', 'content', code=code, detail=f"图片链路失败 ({kind or code})", steps=steps)
@@ -946,7 +931,7 @@ def e2e_hitomi():
         code, body, ms = http_req(url, headers=h, timeout=15)
         kind = img_magic(body)
         steps.append(f"下载 {url.split('/')[2]} → HTTP {code}, {len(body)} 字节 ({ms}ms), 识别 {kind or '非图片'}")
-        if code == 200 and kind in ("JPEG", "PNG", "WebP", "GIF", "AVIF"):
+        if code == 200 and kind in IMAGE_FORMATS:
             return result('OK_CONTENT', 'content', latency=ms, code=200,
                           detail=f"端到端成功: {len(body)} 字节 {kind} (gg.js 算法拼图成功)", steps=steps)
     return result('ERROR', 'content', detail="图片 CDN 全部失败（数据域正常）", steps=steps)
@@ -980,7 +965,7 @@ def e2e_wnacg():
     code, body, ms = http_req(img_url, headers=h, timeout=15)
     kind = img_magic(body)
     steps.append(f"下载 {img_url.split('/')[2]} → HTTP {code}, {len(body)} 字节 ({ms}ms), 识别 {kind or '非图片'}")
-    if code == 200 and kind in ("JPEG", "PNG", "WebP", "GIF", "AVIF"):
+    if code == 200 and kind in IMAGE_FORMATS:
         return result('OK_CONTENT', 'content', latency=ms, code=200,
                       detail=f"端到端成功: {len(body)} 字节 {kind} (图片域真实字节; 正图域对非浏览器 403)", steps=steps)
     return result('ERROR', 'content', code=code, detail=f"图片链路失败 ({kind or code})", steps=steps)
@@ -1076,7 +1061,7 @@ def e2e_html_aes_source(name, search_url, base_url, detail_pattern, chapter_patt
             kind = img_magic(image)
             last_code, last_kind, last_ms = code, kind, ms
             steps.append(f"下载图片 → HTTP {code}, {len(image)} 字节 ({ms}ms), 识别 {kind or '非图片'}")
-            if code == 200 and len(image) >= 3000 and kind in ("JPEG", "PNG", "WebP", "GIF", "AVIF"):
+            if code == 200 and len(image) >= 3000 and kind in IMAGE_FORMATS:
                 return result('OK_CONTENT', 'content', latency=ms, code=200,
                               detail=f"端到端成功: {len(image)} 字节 {kind}", steps=steps)
         last_error = f"图片链路失败 ({last_kind or last_code})"
@@ -1210,7 +1195,7 @@ def e2e_zaimanhua():
             steps.append(
                 f"下载图片[{index}/{len(candidates)}] → HTTP {code}, {len(body)} 字节 ({ms}ms), 识别 {kind or '非图片'}"
             )
-            if code == 200 and kind in ("JPEG", "PNG", "WebP", "GIF", "AVIF"):
+            if code == 200 and kind in IMAGE_FORMATS:
                 return result('OK_CONTENT', 'content', latency=ms, code=200,
                               detail=f"端到端成功: 第 {index} 张图片 {len(body)} 字节 {kind}", steps=steps)
             failures.append(f"{code}/{kind or '非图片'}")
@@ -1272,7 +1257,7 @@ def e2e_baozi():
     code, body, ms = http_req(img_url, headers={**h, "Referer": base + "/"}, timeout=15, insecure=True)
     kind = img_magic(body)
     steps.append(f"下载图片 → HTTP {code}, {len(body)} 字节 ({ms}ms), 识别 {kind or '非图片'}")
-    if code == 200 and kind in ("JPEG", "PNG", "WebP", "GIF", "AVIF"):
+    if code == 200 and kind in IMAGE_FORMATS:
         return result('OK_CONTENT', 'content', latency=ms, code=200,
                       detail=f"端到端成功: {len(body)} 字节 {kind}", steps=steps)
     return result('ERROR', 'content', code=code, detail=f"图片链路失败 ({kind or code})", steps=steps)
@@ -1329,7 +1314,7 @@ def e2e_manhuaren():
     code, body, ms = http_req(imgs[0], headers={"User-Agent": UA_BROWSER, "Referer": ch_url}, timeout=15)
     kind = img_magic(body)
     steps.append(f"下载图片 → HTTP {code}, {len(body)} 字节 ({ms}ms), 识别 {kind or '非图片'}")
-    if code == 200 and kind in ("JPEG", "PNG", "WebP", "GIF", "AVIF"):
+    if code == 200 and kind in IMAGE_FORMATS:
         return result('OK_CONTENT', 'content', latency=ms, code=200,
                       detail=f"端到端成功: {len(body)} 字节 {kind} (packer 解包)", steps=steps)
     return result('ERROR', 'content', code=code, detail=f"图片链路失败 ({kind or code})", steps=steps)
@@ -1404,7 +1389,7 @@ def e2e_shonen_jump_plus():
     code, body, ms = http_req(img_src, headers={**h, "X-Giga-Page-Image-Auth": token}, timeout=15)
     kind = img_magic(body)
     steps.append(f"下载图片 → HTTP {code}, {len(body)} 字节 ({ms}ms), 识别 {kind or '非图片'}")
-    if code == 200 and kind in ("JPEG", "PNG", "WebP", "GIF", "AVIF"):
+    if code == 200 and kind in IMAGE_FORMATS:
         return result('OK_CONTENT', 'content', latency=ms, code=200,
                       detail=f"端到端成功: {len(body)} 字节 {kind} (免费话真实图片)", steps=steps)
     return result('ERROR', 'content', code=code, detail=f"图片链路失败 ({kind or code})", steps=steps)
@@ -1480,7 +1465,7 @@ def e2e_comic_walker():
     code, body, ms = req(m['drm_image_url'], headers=H, timeout=15)
     kind = img_magic(bytes(b ^ key[i % 8] for i, b in enumerate(body)))
     steps.append(f"下载+XOR 还原 → HTTP {code}, {len(body)} 字节 ({ms}ms), 识别 {kind or '非图片'}")
-    if code == 200 and kind in ("JPEG", "PNG", "WebP", "GIF", "AVIF"):
+    if code == 200 and kind in IMAGE_FORMATS:
         return result('OK_CONTENT', 'content', latency=ms, code=200,
                       detail=f"端到端成功: {len(body)} 字节 {kind} (XOR 解密)", steps=steps)
     return result('ERROR', 'content', code=code, detail=f"图片链路失败 ({kind or code})", steps=steps)
@@ -1533,7 +1518,7 @@ def e2e_ccc():
         return failed(code, "CCC 返回了非预期的图片地址")
     code, raw, ms = checked(url, "正文首圖", image=True)
     kind = img_magic(raw)
-    if code == 200 and kind in ("JPEG", "PNG", "WEBP", "GIF", "AVIF"):
+    if code == 200 and kind in IMAGE_FORMATS:
         return result("OK_CONTENT", "content", latency=ms, code=200,
                       detail=f"CCC 免费章节首图：{kind}，{len(raw)} 字节", steps=steps)
     return failed(code, "CCC 免费章节首图无法下载或不是图片")
@@ -1604,7 +1589,7 @@ def e2e_manhuagui():
         code, body, ms = http_req(f"https://{domain}{path}{files[0]}{qs}", headers=image_headers, timeout=15)
         kind = img_magic(body)
         steps.append(f"下载 {domain} → HTTP {code}, {len(body)} 字节 ({ms}ms), 识别 {kind or '非图片'}")
-        if code == 200 and kind in ("JPEG", "PNG", "WebP", "GIF", "AVIF"):
+        if code == 200 and kind in IMAGE_FORMATS:
             return result('OK_CONTENT', 'content', latency=ms, code=200,
                           detail=f"端到端成功: {len(body)} 字节 {kind} (LZString 解包)", steps=steps)
     if code == 'ERR':
@@ -1699,7 +1684,7 @@ def conn_probe(key):
     tail = f"（{snippet}）" if snippet else ''
     if code in (200, 201, 206):
         return result('OK_CONN', 'conn', latency=ms, code=code,
-                      detail=f"连通正常; 未接入内容级探测（仅状态码）", steps=steps)
+                      detail="连通正常; 未接入内容级探测（仅状态码）", steps=steps)
     if code == 401:
         return result('LOGIN_REQUIRED', 'conn', code=code,
                       detail=f"HTTP {code} —— 入口需登录账号", steps=steps)
@@ -1770,8 +1755,7 @@ DATA_PROBES = {'picacg': e2e_picacg, 'jm': e2e_jm, 'rumanhua': e2e_rumanhua_data
 def run_overseas():
     print("\n🌍 [海外列] 按源分级探测（内容／数据／连通）...")
     results = {}
-    for key, p in hhc.PROBES.items():
-        name = p['name']
+    for key in hhc.PROBES:
         try:
             if key in CONTENT_PROBES:
                 res = CONTENT_PROBES[key]()
@@ -1908,21 +1892,11 @@ def update_alert_state(overseas, mainland, engine_failed, conn_core_bad):
             'recovered': recovered, 'outstanding': outstanding}
 
 
-def write_readme_section(readme_section):
-    """探针快照不再写入 README(即时态数据留在 GH Step Summary 与 artifacts)。
-
-    保留本函数占位是为了兼容 --production/--write-readme 的调用方与日志语义;
-    返回 False 表示本轮 README 无变化, workflow 的提交步骤会自然跳过。
-    """
-    print('[Step 5] README 不再承载探针快照(2026-11-14 起), 结果见 GH Step Summary 与 artifacts')
-    return False
-
-
 def build_step_summary(overseas, mainland, engine_name, alert_msg=None):
     md = "# 🩺 VeneraX 漫画源端到端探活报告 (E2E)\n\n"
     md += f"- **测速时间**：{get_dual_time_str(True)}\n"
     md += f"- **大陆直连引擎**：`{engine_name or '全部失效 (已报警)'}`\n"
-    md += f"- **海外探测方式**：`GitHub Actions Runner 按源采用内容／数据／连通分级探测`\n\n"
+    md += "- **海外探测方式**：`GitHub Actions Runner 按源采用内容／数据／连通分级探测`\n\n"
     if alert_msg:
         md += f"### 🚨 异常告警提醒\n> {alert_msg}\n\n"
     md += "| 漫画源 | 探测深度 | 判定 | 海外实测 | 大陆连通 |\n| :--- | :---: | :--- | :---: | :---: |\n"
@@ -1957,7 +1931,7 @@ def _alert_key_names(keys):
 def build_alert_body(overseas, mainland, engine_name, content_bad, conn_core_bad,
                      triggered=None, recovered=None, outstanding=None):
     keys = list(triggered) if triggered is not None else list(content_bad) + list(conn_core_bad)
-    body = f"## 🚨 [VeneraX 探活告警] 源探测发现异常\n\n"
+    body = "## 🚨 [VeneraX 探活告警] 源探测发现异常\n\n"
     body += f"- **检测时间**：{get_dual_time_str(True)}\n"
     body += f"- **大陆直连引擎**：`{engine_name or '全部失效 (已报警)'}`\n\n"
     if not mainland:
@@ -1983,7 +1957,7 @@ def build_alert_body(overseas, mainland, engine_name, content_bad, conn_core_bad
             rows.append(f"| **{hhc.PROBES[k]['name']}** | {ov['tier']} | {badge} | "
                         f"{ov['detail'] or '—'} |")
         elif k == '__mainland_engine__':
-            rows.append(f"| **大陆双探活引擎** | engine | ❌ **无法直连** | SSH 私有探针与 Globalping 备用探针均无响应 |")
+            rows.append("| **大陆双探活引擎** | engine | ❌ **无法直连** | SSH 私有探针与 Globalping 备用探针均无响应 |")
     if rows:
         body += "### 📉 源探测异常（连续 2 次异常才计入告警）\n\n"
         body += "| 漫画源 | 探测深度 | 判定 | 详情 |\n| :--- | :--- | :--- | :--- |\n"
@@ -2001,13 +1975,10 @@ def build_alert_body(overseas, mainland, engine_name, content_bad, conn_core_bad
 # ---------------------------------------------------------------- 主流程（模拟 GitHub workflow 步骤）
 
 def main():
-    global OUT_DIR, PRODUCTION, WRITE_README
     parser = argparse.ArgumentParser(description='VeneraX E2E health probe')
-    parser.add_argument('--production', action='store_true', help='enable README update and persistent alert state')
-    parser.add_argument('--write-readme', action='store_true', help='write the generated section into README.md')
+    parser.add_argument('--production', action='store_true', help='persist alert state across runs')
+    parser.add_argument('--write-readme', action='store_true', help='deprecated compatibility flag; only a preview is generated')
     args = parser.parse_args()
-    PRODUCTION = args.production
-    WRITE_README = args.write_readme or PRODUCTION
     os.makedirs(OUT_DIR, exist_ok=True)
     for filename in ('has_alert.txt', 'health_check_alert.md', 'alert_title.txt', 'alert_meta.json'):
         path = os.path.join(OUT_DIR, filename)
@@ -2042,7 +2013,7 @@ def main():
                 conn_core_bad.append(core_key)
     engine_failed = mainland is None
 
-    if PRODUCTION:
+    if args.production:
         decision = update_alert_state(overseas, mainland, engine_failed, conn_core_bad)
     else:
         # 演练模式不落盘状态机，等价于「首次即告警」：本轮异常源全部计为仍在告警，产物才不会自相矛盾。
@@ -2103,18 +2074,9 @@ def main():
     readme_section = build_readme_section(overseas, mainland, engine_name)
     with open(os.path.join(OUT_DIR, 'README_section_preview.md'), 'w', encoding='utf-8') as f:
         f.write(readme_section)
-    readme_warn = None
-    if WRITE_README:
-        # README 自 2026-11-14 起不再承载探针快照; 本调用为兼容占位, 恒返回 False
-        if write_readme_section(readme_section):  # pragma: no cover
-            print('[Step 5] README.md 已更新')
-    else:
-        print(f"[Step 5] README 区块预览 → {OUT_DIR}/README_section_preview.md (真实 README 未改动)")
+    print(f"[Step 5] README 区块预览 → {OUT_DIR}/README_section_preview.md (真实 README 未改动)")
 
     summary = build_step_summary(overseas, mainland, engine_name, alert_msg)
-    if readme_warn:
-        # 标记丢失若只走日志会被淹没，必须进 step summary 才能在每次运行页面被看到。
-        summary += f"\n---\n\n> ⚠️ **README 更新已跳过**: {readme_warn}\n"
     with open(os.path.join(OUT_DIR, 'step_summary.md'), 'w', encoding='utf-8') as f:
         f.write(summary)
     gh_summary = os.environ.get('GITHUB_STEP_SUMMARY')
@@ -2132,7 +2094,6 @@ def main():
         ov = overseas[key]
         print(f"{p['name']:<12} {ov['tier']:<8} {ov['verdict']:<16} {ov['latency_ms']}ms")
     print("-" * 66)
-    n_ok = sum(1 for v in overseas.values() if v['verdict'].startswith('OK'))
     print(f"内容级 {sum(1 for v in overseas.values() if v['tier']=='content')} 个 | "
           f"端到端通过 {sum(1 for v in overseas.values() if v['verdict']=='OK_CONTENT')} 个 | "
           f"总耗时 {time.time()-started:.0f}s | 产物目录: {OUT_DIR}")

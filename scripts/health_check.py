@@ -94,7 +94,7 @@ def check_source(source):
         if e.code in [401, 403, 210]:
             return {'key': key, 'name': name, 'version': version, 'status': '🟡 需鉴权/CF保护', 'code': e.code, 'latency': f'{latency}ms'}
         return {'key': key, 'name': name, 'version': version, 'status': '🔴 异常', 'code': e.code, 'latency': f'{latency}ms'}
-    except Exception as e:
+    except Exception:
         return {'key': key, 'name': name, 'version': version, 'status': '🔴 连接失败', 'code': 'ERR', 'latency': '-'}
 
 def main():

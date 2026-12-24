@@ -53,9 +53,9 @@
 class Wnacg extends ComicSource {
     name = "紳士漫畫"
     key = "wnacg"
-    version = "2.0.2"
+    version = "2.0.3"
     minAppVersion = "1.6.0"
-    url = "https://cdn.jsdelivr.net/gh/senran-N/venera-configs@main/wnacg.js"
+    url = "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/wnacg.js"
 
     static UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
 

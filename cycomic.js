@@ -14,7 +14,7 @@
 class Cycomic extends ComicSource {
   name = "次元漫画";
   key = "cycomic";
-  version = "1.0.0";
+  version = "1.0.1";
   minAppVersion = "1.0.0";
   url = "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/cycomic.js";
 
@@ -44,12 +44,8 @@ class Cycomic extends ComicSource {
   static encodeImageUrl(u) {
     if (!u) return "";
     try {
-      // 已是合法编码则直接返回
-      decodeURI(u);
-      if (!/[^\x00-\x7F ]/.test(u) && !u.includes(" ")) return u;
-    } catch (_) {}
-    try {
-      return encodeURI(u);
+      // 只保留原有的合法转义，避免混合中文与 %20 时把 %20 变成 %2520。
+      return encodeURI(u).replace(/%25([0-9a-f]{2})/gi, "%$1");
     } catch (_) {
       return u.replace(/ /g, "%20");
     }
@@ -282,7 +278,8 @@ class Cycomic extends ComicSource {
         ? box.querySelectorAll("img")
         : document.querySelectorAll("#img-box img, .acgn-reader-chapter__swiper-box img");
       for (const img of nodes) {
-        let src = img.attributes["src"] || img.attributes["data-src"] || "";
+        let src = img.attributes["data-km-pace-url"] || img.attributes["data-src"] ||
+          img.attributes["src"] || "";
         if (!src || /\/static\/|cover\/co\d+/i.test(src)) continue;
         if (!/\.(jpg|jpeg|png|webp)(\?|$)/i.test(src)) continue;
         src = Cycomic.encodeImageUrl(Cycomic.abs(src));
@@ -298,11 +295,11 @@ class Cycomic extends ComicSource {
             /id="img-box"([\s\S]*?)(?:id="js_footMenu"|class="read-footer)/,
           ) || [];
         const re =
-          /src="(https?:\/\/[^"]+\.(?:jpg|jpeg|png|webp)[^"]*)"/gi;
+          /(?:data-km-pace-url|src)="(https?:\/\/[^"]+\.(?:jpg|jpeg|png|webp)[^"]*)"/gi;
         let m;
         const html = chunk[1] || "";
         while ((m = re.exec(html))) {
-          let u = Cycomic.encodeImageUrl(m[1]);
+          let u = Cycomic.encodeImageUrl(m[1].replace(/&amp;/g, "&"));
           if (seen[u] || /cover\/co\d+/i.test(u)) continue;
           seen[u] = true;
           images.push(u);

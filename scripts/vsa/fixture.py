@@ -20,7 +20,7 @@ import base64
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse
 
 # 1×1 像素真实 JPEG(43 字节, magic 与解码均有效)
 _TINY_JPEG = base64.b64decode(
@@ -81,7 +81,6 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         path = parsed.path
-        qs = parse_qs(parsed.query)
         if path == "/search":
             self._send(200, json.dumps({"data": COMICS, "subData": 1}, ensure_ascii=False).encode())
             return

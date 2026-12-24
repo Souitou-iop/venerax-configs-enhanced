@@ -71,7 +71,22 @@ DEFAULT_FIXTURES = REPO_ROOT / "work/vsa/fixtures"
 
 def load_index(path: Path) -> dict:
     items = json.loads(path.read_text(encoding="utf-8"))
-    return {it["key"]: it for it in items}
+    if not isinstance(items, list) or not items:
+        raise ValueError("源索引必须是非空数组")
+    index = {}
+    files = set()
+    for item in items:
+        key, filename = item["key"], item["fileName"]
+        if not isinstance(key, str) or not key.strip():
+            raise ValueError("源 key 不能为空")
+        if (not isinstance(filename, str) or not filename.endswith(".js")
+                or filename.startswith("_") or "/" in filename or "\\" in filename):
+            raise ValueError(f"源必须是根目录的正式脚本: {filename}")
+        if key in index or filename in files:
+            raise ValueError(f"重复的源 key 或文件名: {key} ({filename})")
+        index[key] = item
+        files.add(filename)
+    return index
 
 
 def check_coverage(index: dict, cfg: VsaConfig, repo_root: Path) -> tuple[list[dict], bool]:
@@ -91,9 +106,9 @@ def check_coverage(index: dict, cfg: VsaConfig, repo_root: Path) -> tuple[list[d
             if not sc.exempt_reason:
                 problems.append({"code": "EXEMPT_NO_REASON", "key": key,
                                  "detail": "豁免必须给出 exempt_reason"})
-            continue
+        # 豁免仅跳过线上验收，仍需校验源文件及元数据。
         js_path = repo_root / meta["fileName"]
-        if not js_path.exists():
+        if not js_path.is_file():
             problems.append({"code": "SOURCE_FILE_MISSING", "key": key,
                              "detail": f"文件缺失: {meta['fileName']}"})
             continue
@@ -471,9 +486,7 @@ def main():
         print(md)
         out_dir.mkdir(parents=True, exist_ok=True)
         (out_dir / f"vsa-coverage-{ts}.md").write_text(md, encoding="utf-8")
-        if args.check_coverage and problems:
-            sys.exit(1)
-        sys.exit(0)
+        sys.exit(0 if ok else 1)
 
     results: list[SourceResult] = []
     checks: list[dict] = []
@@ -489,9 +502,10 @@ def main():
         rt = VeneraRuntime(binary=Path(args.runtime), auto_build=args.build,
                            home_dir=home_dir)
         runner_binary = Path(args.runner)
-        if not runner_binary.exists() and args.build and Path(args.runtime).exists():
-            from vsa.runtime import VeneraRuntime as _R
-            _R(Path(args.runtime), auto_build=False).build_runner()
+        if not runner_binary.is_file() and args.build:
+            if runner_binary.resolve() != DEFAULT_RUNNER.resolve():
+                raise VsaRuntimeError(f"自定义 runner 不存在: {runner_binary}。请省略 --runner 以自动构建默认路径。")
+            runner_binary = rt.build_runner()
         # 严格模式下即使缺失也传入路径(错误信息要能指向真实配置路径);
         # allow_local 仅 offline fixture 可用(本地 127.0.0.1 服务), live 恒为 False
         runner_ctx = RunnerContext(binary=runner_binary,
@@ -499,7 +513,7 @@ def main():
                                    allow_local=(mode == "offline"))
         runner_ctx.data_dir.mkdir(parents=True, exist_ok=True)
         print(f"运行时: {rt.version} @ {rt.binary}", flush=True)
-        print(f"runner: {'可用' if runner_ctx.binary else ('缺失' if strict else '缺失(诊断降级)')} @ {runner_binary} "
+        print(f"runner: {'可用' if runner_binary.is_file() else ('缺失' if strict else '缺失(诊断降级)')} @ {runner_binary} "
               f"| 模式: {'strict' if strict else 'limited'}", flush=True)
 
         if mode == "offline":
@@ -533,7 +547,8 @@ def main():
     # 本地回退到 CLI_SRC 的 git rev;同时记录 source_commit 与配置哈希
     import hashlib
     import os
-    config_hash = hashlib.sha256(Path(args.config).read_bytes()).hexdigest()[:16]
+    config_path = Path(args.config)
+    config_hash = hashlib.sha256(config_path.read_bytes()).hexdigest()[:16] if config_path.is_file() else "missing"
     meta = {
         "schema_version": 2,
         "time": datetime.datetime.now().isoformat(),

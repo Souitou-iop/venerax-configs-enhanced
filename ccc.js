@@ -4,7 +4,7 @@
 class CCC extends ComicSource {
     name = "CCC追漫台"
     key = "ccc"
-    version = "1.1.0"
+    version = "1.1.1"
     minAppVersion = "1.6.0"
     url = "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/ccc.js"
     site = "https://www.creative-comic.tw"

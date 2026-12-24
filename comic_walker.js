@@ -1,7 +1,7 @@
 class ComicWalker extends ComicSource {
   name = "カドコミ";
   key = "comic_walker";
-  version = "1.1.0";
+  version = "1.1.1";
   minAppVersion = "1.6.0";
   url =
     "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/comic_walker.js";

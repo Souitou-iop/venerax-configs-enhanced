@@ -103,7 +103,9 @@ Runner 按 `venera_core` 的实际类型执行接口。`loadPage` 与 `loadNext`
 - 配置 `exempt: true` + `exempt_reason` → SKIP(已纳管未验收, 不计入通过数);
 - 缺配置 → `UNVERIFIED`(CONFIG_COVERAGE_MISSING), 且严格模式直接失败。
 
-`--check-coverage` 离线检查:索引有但配置没有、配置指向已下线源、文件缺失、JS key/version 与索引不一致、豁免缺理由——任一命中即失败。**新增源未配测试或豁免, PR 会被拒绝。**
+`--check-coverage` 离线检查:YAML 键重复、豁免开关不是布尔值、索引 key 或文件名重复、索引有但配置没有、配置指向已下线源、文件缺失（含豁免源）、JS key/version 与索引不一致、豁免缺理由——任一命中即失败。**新增源未配测试或豁免, PR 会被拒绝。** 入口仅接受 `search` 和 `explore`。豁免必须写成布尔值 `exempt: true` 并提供非空理由。
+
+下线时需同步移除根目录脚本、索引项、VSA 配置、网站巡检和 README 表格行，并更新统计与相关测试。改名保留原 key 时仍与原版本比较。
 
 两个指标分开报告:`纳管覆盖率`(有配置或豁免的正式源比例)与 `完整验收成功率`(runtime_image_bytes+ 的 PASS 数 / 实际完整验收数), 不混成一个数字。
 
@@ -155,7 +157,7 @@ sources:
 
 1. **运行时 UA**:venera 运行时默认 Chrome/120 UA(`venera_core/_Config.userAgent`);MangaDex 等对"浏览器 UA + 机房 IP"弹 bot 挑战。自动挑战探测无法复现运行时头指纹, 因此 MangaDex 以 FAIL 呈现(人工已用 curl 复核挑战页证据, 记录于此);待上游支持按源注入 UA 后转完整验收。
 2. **机房网络限制**:cdndm5 图域、部分站点对 GitHub runner/机房 IP 拦截(403/拒连/超时)。这些源声明了 `blocked_patterns`, 在受限环境归 BLOCKED, 在可达环境仍可 PASS——环境限制不替源码背锅, 证据始终可见。
-3. **登录/付费**:需账号态的源(哔咔/百合会/CCC 等)以 `AUTH_REQUIRED` BLOCKED 呈现, 登录后链路仍以真机验收为准。
+3. **登录/付费**:未豁免的源遇到登录要求时标记为 `AUTH_REQUIRED` BLOCKED。CCC 只验收公开免费章节, 登录后链路仍以真机验收为准。
 4. **运行时版本**:live CI 直接构建 `scripts/vsa_dart` runner,venera_core 由 `pubspec.lock` 锁定;PR 自检的 venera_cli 由 `VSA_CLI_PIN`/`scripts/vsa/RUNTIME_PIN` 固定。升级为人工流程。
 
 ## 设计问答(为什么这样设计)

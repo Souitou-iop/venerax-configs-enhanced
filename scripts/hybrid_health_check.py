@@ -9,12 +9,12 @@ import os
 import sys
 import time
 import subprocess
+import tempfile
 import urllib.request
 import urllib.error
 import hmac
 import hashlib
 import uuid
-import re
 from datetime import datetime, timezone, timedelta
 
 # Sources configurations for direct benchmarking
@@ -87,7 +87,7 @@ PROBES = {
         'headers': {'User-Agent': 'Mozilla/5.0'},
         'data': None,
         'line_opts': '官方国内直连',
-        'advice': '• 原生国内站点，v1.0.6 已启用详情与目录并发拉取加速，加载体验流畅。'
+        'advice': '• 新版阅读页分批加载图片。首页连通不能证明章节可读，部分网络会返回 403。'
     },
     'ManHuaGui': {
         'name': '漫画柜',
@@ -205,6 +205,8 @@ PROBES = {
 }
 
 for key, name, url, advice in (
+    ('cycomic', '次元漫画', 'https://2cycomic.com/', '入口连通不代表图片域可用，正文图有短时限流。'),
+    ('roum27', '肉漫屋', 'https://roum29.xyz/', '仅检测默认站点入口，正文可能受限。'),
     ('mkzhan', '漫客栈', 'https://comic.mkzcdn.com/search/filter/?order=1&page_num=1&page_size=1', '公开免费章节已本地验证；付费/VIP 阅读未验证。'),
     ('dongmanla', '动漫啦', 'https://www.dongman.la/', '公开章节与正文图片已本地验证。'),
     ('mangabz', 'Mangabz', 'https://www.mangabz.com/manga-list-0-1-10-p1/', 'ashx 章节图片解析已本地验证。'),
@@ -229,7 +231,7 @@ for key, name, url, advice in (
     ('jisu', '极速漫画', 'https://www.1kkk.com/', 'DM5_VIEWSIGN 签名 chapterfun.ashx 整章链路已本地验证。'),
     ('zymk', '知音漫客', 'https://m.zymk.cn/', '正版国漫排序列表与整章图片公式已本地验证; 关键词搜索接口失效。'),
     ('rawkuma', 'Rawkuma', 'https://rawkuma.net/', 'WP REST 与章节图片链路已本地验证。'),
-    ('jcomic', 'JComic', 'https://jcomic.net/', 'data-locked 反转 base64 图片解码已本地验证; S3 预签名需即时下载。'),
+    ('jcomic', 'JComic', 'https://jcomic.net/', '优先提取签名直链，短时有效。'),
     ('goda', 'GoDa漫画', 'https://v2.apikk.top/api/v2/manga/get?mid=1&mode=all', 'API 域章节与混淆图片解码已本地验证; 主站搜索被 CF 拦, 应用内依赖 WebView 过盾。'),
     ('ykmh', '优酷漫画', 'https://www.ykmh.net/', 'chapterImages 直链图已本地验证; 短时高频会触发 IP 403。'),
 ):
@@ -288,18 +290,24 @@ def get_dual_time_str(include_seconds=False):
     return f"`{bj_str} (北京时间 / UTC+8)` · `[{utc_str} (GitHub Actions 宿主原生 UTC 时区)]`"
 
 def format_badge(latency_ms, code):
-    if code in ['ERR', None] or latency_ms < 0:
+    """403/429/210 不再给绿灯。"""
+    if isinstance(code, str) and code.isdecimal():
+        code = int(code)
+    if not isinstance(code, int) or not isinstance(latency_ms, (float, int)) or latency_ms < 0:
         return '❌ **无法直连** (阻断)'
-    if code == 401:
+    if code in (401,):
         return f'🟡 **需登录** (`~{latency_ms}ms`)'
+    if code in (403, 429, 210):
+        return f'🔴 **被拦截/限频** (`HTTP {code}`)'
+    if not 200 <= code < 400:
+        return f'🔴 **响应异常** (`HTTP {code}`)'
     if latency_ms < 500:
         return f'🟢 **秒开** (`~{latency_ms}ms`)'
-    elif latency_ms <= 1500:
+    if latency_ms <= 1500:
         return f'🟢 **良好** (`~{latency_ms}ms`)'
-    elif latency_ms <= 3500:
+    if latency_ms <= 3500:
         return f'🟡 **偏慢** (`~{latency_ms}ms`)'
-    else:
-        return f'🟡 **高延迟** (`~{latency_ms}ms`)'
+    return f'🟡 **高延迟** (`~{latency_ms}ms`)'
 
 def probe_local_proxy():
     print("🌍 正在测试 [海外代理环境] (3次平滑采样)...")
@@ -347,21 +355,17 @@ def probe_local_proxy():
     return results
 
 def probe_mainland_primary_ssh(host, key_content, user="probe-runner"):
-    print(f"\n🚀 尝试 [主引擎：私有受限沙盒探针]...")
-    key_path = "/tmp/alicloud_probe_key"
-    with open(key_path, "w") as f:
-        f.write(key_content.strip() + "\n")
-    os.chmod(key_path, 0o600)
-    
-    cmd = [
-        "ssh",
-        "-o", "StrictHostKeyChecking=no",
-        "-o", "ConnectTimeout=8",
-        "-i", key_path,
-        f"{user}@{host}"
-    ]
+    print("\n🚀 尝试 [主引擎：私有受限沙盒探针]...")
     try:
-        res = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
+        # Unique owner-only files avoid sharing credentials between concurrent runs.
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as identity:
+            identity.write(key_content.strip() + "\n")
+            identity.flush()
+            cmd = [
+                "ssh", "-o", "StrictHostKeyChecking=no", "-o", "ConnectTimeout=8",
+                "-i", identity.name, f"{user}@{host}",
+            ]
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=90)
         if res.returncode == 0 and "CN-Mainland-Direct" in res.stdout:
             data = json.loads(res.stdout.strip().split("\n")[-1])
             parsed = {}
@@ -375,9 +379,6 @@ def probe_mainland_primary_ssh(host, key_content, user="probe-runner"):
     except Exception as e:
         print(f"  ⚠️ 私有主引擎连接失败 ({e})，准备故障转移到备用引擎...")
         return None, None
-    finally:
-        if os.path.exists(key_path):
-            os.remove(key_path)
 
 def probe_mainland_fallback_globalping():
     print("\n🌐 启动 [备用引擎：Globalping 开源探针]...")
@@ -417,8 +418,9 @@ def probe_mainland_fallback_globalping():
                 if probe_res:
                     timings = probe_res[0].get("result", {}).get("timings", {})
                     total_rtt = timings.get("total")
-                    code = probe_res[0].get("result", {}).get("statusCode", 200)
-                    if total_rtt:
+                    code = probe_res[0].get("result", {}).get("statusCode")
+                    if (isinstance(total_rtt, (int, float)) and total_rtt > 0
+                            and isinstance(code, int) and 100 <= code <= 599):
                         results[key] = {'latency': total_rtt, 'code': code}
                     else:
                         results[key] = {'latency': -1, 'code': 'ERR'}
@@ -489,10 +491,10 @@ def generate_step_summary(mainland_data, proxy_data, engine_name, alert_msg=None
     summary_file = os.environ.get('GITHUB_STEP_SUMMARY')
     if not summary_file:
         return
-    md = f"# 🩺 VeneraX 漫画源自动化探活报告\n\n"
+    md = "# 🩺 VeneraX 漫画源自动化探活报告\n\n"
     md += f"- **测速时间**：{get_dual_time_str(True)}\n"
     md += f"- **大陆直连引擎**：`{engine_name}`\n"
-    md += f"- **海外代理节点**：`GitHub Actions Runner (Overseas)`\n\n"
+    md += "- **海外代理节点**：`GitHub Actions Runner (Overseas)`\n\n"
     
     if alert_msg:
         md += f"### 🚨 异常告警提醒\n> {alert_msg}\n\n"
@@ -546,7 +548,7 @@ def main():
             fatal_sources.append(core_key)
             
     if fatal_sources:
-        alert_body = f"## 🚨 [VeneraX 漫画源宕机告警] 主力源双端无法连接！\n\n以下主力漫画源在国内外网络下均无法访问：\n"
+        alert_body = "## 🚨 [VeneraX 漫画源宕机告警] 主力源双端无法连接！\n\n以下主力漫画源在国内外网络下均无法访问：\n"
         for fs in fatal_sources:
             alert_body += f"- 🔴 **{PROBES[fs]['name']} (`{fs}`)**\n"
         alert_body += "\n可能存在源站大改版或严重风控拦截，请及时排查。"

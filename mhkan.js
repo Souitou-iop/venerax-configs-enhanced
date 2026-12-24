@@ -12,7 +12,7 @@
 class Mhkan extends ComicSource {
   name = "漫画看";
   key = "mhkan";
-  version = "1.0.1";
+  version = "1.0.2";
   minAppVersion = "1.0.0";
   url = "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/mhkan.js";
 
@@ -142,10 +142,11 @@ class Mhkan extends ComicSource {
       }
       if (items.length === 0) {
         let re2 = new RegExp(`comic/${id}/(\\d+)\\.html`, "gi");
-        while ((x = re2.exec(body)) !== null) {
-          if (seen[x[1]]) continue;
-          seen[x[1]] = true;
-          items.push([x[1], ""]);
+        let match;
+        while ((match = re2.exec(body)) !== null) {
+          if (seen[match[1]]) continue;
+          seen[match[1]] = true;
+          items.push([match[1], ""]);
         }
       }
       let chapters = new Map();

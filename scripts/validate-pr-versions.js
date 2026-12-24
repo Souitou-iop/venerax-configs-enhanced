@@ -4,6 +4,8 @@ const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 
+const { isConfigFile, listChangedFiles } = require("./config-files.cjs");
+
 const repoRoot = path.resolve(__dirname, "..");
 const indexPath = path.join(repoRoot, "index.json");
 const baseRef = process.env.GITHUB_BASE_REF
@@ -19,6 +21,8 @@ const baseIndex = readBaseIndex(baseRef);
 
 const currentByFile = buildIndexByFile(currentIndex, "working tree");
 const baseByFile = buildIndexByFile(baseIndex, baseRef);
+
+const baseByKey = new Map(baseIndex.map(entry => [entry.key, entry]));
 
 const changedFiles = listChangedFiles(baseRef);
 const changedConfigFiles = changedFiles.filter(isConfigFile);
@@ -41,9 +45,11 @@ const errors = [];
 for (const fileName of [...touchedFiles].sort()) {
   const filePath = path.join(repoRoot, fileName);
   const currentEntry = currentByFile.get(fileName);
-  const baseEntry = baseByFile.get(fileName);
+  const baseEntry = baseByKey.get(currentEntry?.key) ?? baseByFile.get(fileName);
 
   if (!currentEntry) {
+    // A retired source must disappear from both the index and the working tree.
+    if (baseEntry && !fs.existsSync(filePath)) continue;
     errors.push(`${fileName}: missing entry in index.json.`);
     continue;
   }
@@ -66,6 +72,7 @@ for (const fileName of [...touchedFiles].sort()) {
   }
 
   if (!baseEntry) {
+    parseVersion(currentEntry.version);
     continue;
   }
 
@@ -109,26 +116,26 @@ function readBaseIndex(ref) {
 }
 
 function buildIndexByFile(index, label) {
-  if (!Array.isArray(index)) {
-    fail(`Invalid ${label} index.json: expected an array.`);
+  if (!Array.isArray(index) || !index.length) {
+    fail(`Invalid ${label} index.json: expected a nonempty array.`);
   }
 
   const byFile = new Map();
+  const keys = new Set();
   for (const entry of index) {
     if (!entry || typeof entry.fileName !== "string") {
       fail(`Invalid ${label} index.json entry: missing fileName.`);
     }
+    if (!isConfigFile(entry.fileName) || byFile.has(entry.fileName)) {
+      fail(`Invalid or duplicate source file in ${label} index.json: ${entry.fileName}`);
+    }
+    if (typeof entry.key !== "string" || !entry.key.trim() || keys.has(entry.key)) {
+      fail(`Invalid or duplicate source key in ${label} index.json: ${entry.key}`);
+    }
+    keys.add(entry.key);
     byFile.set(entry.fileName, entry);
   }
   return byFile;
-}
-
-function listChangedFiles(ref) {
-  const output = execGit(["diff", "--name-only", `${ref}...HEAD`]);
-  return output
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
 }
 
 function diffIndexEntries(baseByFile, currentByFile) {
@@ -142,14 +149,6 @@ function diffIndexEntries(baseByFile, currentByFile) {
     }
   }
   return changed;
-}
-
-function isConfigFile(filePath) {
-  if (!filePath.endsWith(".js")) {
-    return false;
-  }
-  const baseName = path.basename(filePath);
-  return !baseName.startsWith("_");
 }
 
 function readConfigVersion(filePath) {

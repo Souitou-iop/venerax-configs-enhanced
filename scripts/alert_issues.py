@@ -13,7 +13,6 @@
     python3 scripts/alert_issues.py work/e2e_run/alert_meta.json [--dry-run]
 """
 import json
-import os
 import subprocess
 import sys
 

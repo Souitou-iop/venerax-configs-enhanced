@@ -54,18 +54,37 @@ class VsaConfig:
         return self.sources.get(key)
 
 
+class _ConfigLoader(yaml.SafeLoader):
+    """Reject repeated keys instead of silently replacing a source or option."""
+
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for key_node, _ in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            if key in seen:
+                raise ValueError(f"VSA 配置出现重复键 {key}，第 {key_node.start_mark.line + 1} 行")
+            seen.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
 def load_config(path: Path) -> VsaConfig:
     cfg = VsaConfig(sources={})
     if not path.exists():
         return cfg
-    raw = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    raw = yaml.load(path.read_text(encoding="utf-8"), Loader=_ConfigLoader) or {}
     defaults = raw.get("defaults") or {}
     cfg.timeout_stage = int(defaults.get("timeout_stage", 120))
     cfg.timeout_image = int(defaults.get("timeout_image", 60))
     cfg.delay_between_sources = float(defaults.get("delay_between_sources", 2.0))
-    cfg.allow_local = bool(defaults.get("allow_local", False))
+    cfg.allow_local = defaults.get("allow_local", False)
+    if not isinstance(cfg.allow_local, bool):
+        raise ValueError("allow_local 必须是布尔值 true 或 false")
     for key, item in (raw.get("sources") or {}).items():
         item = item or {}
+        if not isinstance(item.get("exempt", False), bool):
+            raise ValueError(f"{key} 的 exempt 必须是布尔值 true 或 false")
+        if item.get("entry", "search") not in ("search", "explore"):
+            raise ValueError(f"{key} 的 entry 必须是 search 或 explore")
         cfg.sources[key] = SourceTestConfig(
             key=key,
             keyword=str(item.get("keyword", "")),
@@ -79,8 +98,8 @@ def load_config(path: Path) -> VsaConfig:
             expect=str(item.get("expect", "pass")),
             blocked_reason=str(item.get("blocked_reason", "")),
             blocked_patterns=list(item.get("blocked_patterns") or []),
-            exempt=bool(item.get("exempt", False)),
-            exempt_reason=str(item.get("exempt_reason", "")),
+            exempt=item.get("exempt", False),
+            exempt_reason=str(item.get("exempt_reason") or "").strip(),
         )
     return cfg
 
@@ -91,5 +110,5 @@ def js_field(js_path: Path, field_name: str) -> str | None:
         text = js_path.read_text(encoding="utf-8", errors="replace")
     except OSError:
         return None
-    m = re.search(rf"(?m)^\s*{field_name}\s*=\s*\"([^\"]+)\"", text)
-    return m.group(1) if m else None
+    m = re.search(rf"""(?m)^\s*{re.escape(field_name)}\s*=\s*(["'])([^\r\n]+?)\1""", text)
+    return m.group(2) if m else None

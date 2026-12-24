@@ -20,6 +20,17 @@ jobs:
         with:
           node-version: 20
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run offline unit tests
+        run: |
+          python -m pip install pyyaml
+          python -m unittest discover -s tests
+          node --test tests/*.cjs
+
       - name: Set up Dart SDK
         uses: dart-lang/setup-dart@v1
 
@@ -72,7 +83,6 @@ jobs:
       # VSA 覆盖率门槛: 正式源必须全部纳管(有测试配置或明确豁免), 无静默漏测
       - name: VSA coverage check
         run: |
-          pip install pyyaml
           python scripts/source_assurance.py --check-coverage --output /tmp/vsa_out
 
       # VSA 离线回归: 本地 fixture 走真实运行时(含 Dart runner)验证框架判定路径

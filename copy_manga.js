@@ -4,7 +4,7 @@ class CopyManga extends ComicSource {
 
     key = "copy_manga"
 
-    version = "1.6.2"
+    version = "1.6.4"
 
     minAppVersion = "1.6.0"
 
@@ -168,6 +168,18 @@ class CopyManga extends ComicSource {
         return `https://${base}`;
     }
 
+    orderedEndpoints() {
+        const endpoints = [this.apiUrl];
+        for (const host of CopyManga.apiEndpoints) {
+            const base = `https://${host}`;
+            if (!endpoints.includes(base)) endpoints.push(base);
+        }
+        const lastGood = this.loadData("_lastGoodEndpoint");
+        return endpoints.includes(lastGood)
+            ? [lastGood, ...endpoints.filter(base => base !== lastGood)]
+            : endpoints;
+    }
+
     get copyRegion() {
         return this.loadSetting('region') || this.defaultCopyRegion
     }
@@ -218,17 +230,6 @@ class CopyManga extends ComicSource {
             title: "拷贝漫画",
             type: "singlePageWithMultiPart",
             load: async () => {
-                let dataStr = await Network.get(
-                    `${this.apiUrl}/api/v3/h5/homeIndex`,
-                    this.headers
-                )
-
-                if (dataStr.status !== 200) {
-                    throw `Invalid status code: ${dataStr.status}`
-                }
-
-                let data = JSON.parse(dataStr.body)
-
                 function parseComic(comic) {
                     if (comic["comic"] !== null && comic["comic"] !== undefined) {
                         comic = comic["comic"]
@@ -252,16 +253,48 @@ class CopyManga extends ComicSource {
                     }
                 }
 
-                let res = {}
-                res["推荐"] = data["results"]["recComics"]["list"].map(parseComic)
-                res["热门"] = data["results"]["hotComics"].map(parseComic)
-                res["最新"] = data["results"]["newComics"].map(parseComic)
-                res["完结"] = data["results"]["finishComics"]["list"].map(parseComic)
-                res["今日排行"] = data["results"]["rankDayComics"]["list"].map(parseComic)
-                res["本周排行"] = data["results"]["rankWeekComics"]["list"].map(parseComic)
-                res["本月排行"] = data["results"]["rankMonthComics"]["list"].map(parseComic)
-
-                return res
+                let lastError;
+                for (const base of this.orderedEndpoints()) {
+                    let response;
+                    try {
+                        response = await Network.get(base + "/api/v3/h5/homeIndex", this.headers);
+                    } catch (error) {
+                        lastError = error;
+                        continue;
+                    }
+                    if (response.status !== 200) {
+                        lastError = `Invalid status code: ${response.status}`;
+                        if (response.status >= 400 && response.status < 500) throw lastError;
+                        if (response.status === 210) throw lastError;
+                        continue;
+                    }
+                    let data;
+                    try {
+                        data = JSON.parse(response.body);
+                    } catch (error) {
+                        lastError = error;
+                        continue;
+                    }
+                    if (data?.code != null && Number(data.code) !== 200) {
+                        throw data.message || `拷贝漫画首页请求失败: ${data.code}`;
+                    }
+                    const r = data?.results;
+                    const groups = {
+                        "推荐": r?.recComics?.list, "热门": r?.hotComics, "最新": r?.newComics,
+                        "完结": r?.finishComics?.list, "今日排行": r?.rankDayComics?.list,
+                        "本周排行": r?.rankWeekComics?.list, "本月排行": r?.rankMonthComics?.list,
+                    };
+                    const sections = {};
+                    for (const [name, items] of Object.entries(groups)) {
+                        if (Array.isArray(items) && items.length) sections[name] = items.map(parseComic);
+                    }
+                    if (Object.keys(sections).length) {
+                        this.saveData("_lastGoodEndpoint", base);
+                        return sections;
+                    }
+                    lastError = "拷贝漫画首页没有返回作品";
+                }
+                throw lastError;
             }
         }
     ]
@@ -638,15 +671,7 @@ class CopyManga extends ComicSource {
             let detailBase = null;
             // 镜像故障转移: 单个镜像的详情/章节接口可能被 210 风控或掐断, 依次换下一个镜像。
             // 镜像可能把 210 放在 HTTP 状态码, 也可能放在 200 响应的 body.code 里。
-            let endpoints = [this.apiUrl];
-            for (let ep of CopyManga.apiEndpoints) {
-                let full = `https://${ep}`;
-                if (!endpoints.includes(full)) endpoints.push(full);
-            }
-            let lastGood = this.loadData("_lastGoodEndpoint");
-            if (lastGood && endpoints.includes(lastGood)) {
-                endpoints = [lastGood].concat(endpoints.filter((e) => e !== lastGood));
-            }
+            const endpoints = this.orderedEndpoints();
             let remember = (base) => this.saveData("_lastGoodEndpoint", base);
             let is210 = (res) => {
                 if (res.status === 210) return true;
@@ -840,17 +865,7 @@ class CopyManga extends ComicSource {
                 throw { copyMangaFailFast: true, message: message };
             };
 
-            let endpoints = [this.apiUrl];
-            for (let ep of CopyManga.apiEndpoints) {
-                let full = `https://${ep}`;
-                if (!endpoints.includes(full)) {
-                    endpoints.push(full);
-                }
-            }
-            let lastGood = this.loadData("_lastGoodEndpoint");
-            if (lastGood && endpoints.includes(lastGood)) {
-                endpoints = [lastGood].concat(endpoints.filter((e) => e !== lastGood));
-            }
+            const endpoints = this.orderedEndpoints();
             // 镜像级 210 的最后一条错误信息: 全部镜像都失败时据此报错
             let mirrorBlocked = null;
 
@@ -1006,8 +1021,7 @@ class CopyManga extends ComicSource {
             );
 
             if (res.status === 401) {
-                error(`Login expired`);
-                return;
+                throw "Login expired";
             }
 
             if (res.status !== 200) {
