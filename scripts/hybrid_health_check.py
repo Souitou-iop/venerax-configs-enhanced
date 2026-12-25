@@ -205,7 +205,7 @@ PROBES = {
 }
 
 for key, name, url, advice in (
-    ('cycomic', '次元漫画', 'https://2cycomic.com/', '入口连通不代表图片域可用，正文图有短时限流。'),
+    ('cycomic', '次元漫画', 'https://2cycomic.com/', '入口连通不代表图片域可用，正文图有短时限流；部分海外机房出口返回 403，大陆直连节点与普通网络实测可访问。'),
     ('roum27', '肉漫屋', 'https://roum29.xyz/', '仅检测默认站点入口，正文可能受限。'),
     ('mkzhan', '漫客栈', 'https://comic.mkzcdn.com/search/filter/?order=1&page_num=1&page_size=1', '公开免费章节已本地验证；付费/VIP 阅读未验证。'),
     ('dongmanla', '动漫啦', 'https://www.dongman.la/', '公开章节与正文图片已本地验证。'),

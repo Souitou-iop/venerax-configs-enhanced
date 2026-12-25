@@ -17,7 +17,7 @@ class Ehentai extends ComicSource {
     // unique id of the source
     key = "ehentai"
 
-    version = "1.2.5"
+    version = "1.2.6"
 
     minAppVersion = "1.5.3"
 
@@ -35,6 +35,21 @@ class Ehentai extends ComicSource {
      * @type {string | null}
      */
     uid = null
+
+    /**
+     * 从 toggle_tagmenu 的 onclick 中取出标签名。
+     * 站点参数形如 `female:big breasts`；EhTagTranslation 词库只收录冒号后的标签名，
+     * 保留 namespace 前缀会导致中文翻译查不到。没有前缀时原样返回。
+     */
+    static extractTagName(onclick) {
+        let tagMatch = /toggle_tagmenu\([^,]*,'([^']*)'/.exec(onclick);
+        if (!tagMatch) {
+            return onclick;
+        }
+        let tag = tagMatch[1];
+        let sep = tag.indexOf(":");
+        return sep >= 0 ? tag.slice(sep + 1) : tag;
+    }
 
     /**
      * @param url
@@ -845,8 +860,7 @@ class Ehentai extends ComicSource {
                     tr.children[0].text.substring(0, tr.children[0].text.length - 1),
                     tr.children[1].children.map((e) => {
                         let onclick = e.children[0]?.attributes["onclick"] ?? "";
-                        let tagMatch = /toggle_tagmenu\([^,]*,'([^']*)'/.exec(onclick);
-                        return tagMatch ? tagMatch[1] : onclick;
+                        return Ehentai.extractTagName(onclick);
                     })
                 )
             }

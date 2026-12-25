@@ -83,8 +83,8 @@
     "name": "E-Hentai",
     "fileName": "ehentai.js",
     "key": "ehentai",
-    "version": "1.2.5",
-    "description": "国际顶级同人画廊：修复非标准 DOM 空列表崩溃与 taglist 解析，注入防封请求头",
+    "version": "1.2.6",
+    "description": "国际顶级同人画廊：修复标签 namespace 前缀导致中文翻译失效，修复非标准 DOM 空列表崩溃与 taglist 解析，注入防封请求头",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/ehentai.js"
   },
   {

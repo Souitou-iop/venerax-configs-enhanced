@@ -81,6 +81,32 @@ class HealthProbeTests(unittest.TestCase):
             else:
                 MODULE.hhc.PROBES["ykmh"] = original_probe
 
+    def test_cycomic_overseas_datacenter_403_is_known_restriction(self):
+        original_probe = MODULE.hhc.PROBES.get("cycomic")
+        original_request = MODULE.http_req
+        try:
+            MODULE.hhc.PROBES["cycomic"] = {
+                "url": "https://2cycomic.com/",
+                "headers": {},
+                "method": "GET",
+                "data": None,
+            }
+            MODULE.http_req = lambda *args, **kwargs: (
+                403,
+                b'<!DOCTYPE html><html lang="en"><head><title>403 Forbidden</title></head></html>',
+                340,
+            )
+            result = MODULE.conn_probe("cycomic")
+            self.assertEqual(result["verdict"], "BLOCKED")
+            self.assertIn("已知网络限制", result["detail"])
+            self.assertIn("cycomic", MODULE.KNOWN_RESTRICTED_SOURCES)
+        finally:
+            MODULE.http_req = original_request
+            if original_probe is None:
+                MODULE.hhc.PROBES.pop("cycomic", None)
+            else:
+                MODULE.hhc.PROBES["cycomic"] = original_probe
+
     def test_tls_interrupt_retries_then_succeeds(self):
         """一次握手超时后重试成功, 不应判 DOWN(本次 Issue #14 的直接成因)。"""
         with _ProbeStub("wmanhua", [("ERR", TLS_TIMEOUT, 10000),

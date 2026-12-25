@@ -47,7 +47,7 @@ from datetime import datetime, timezone, timedelta
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.environ.get('E2E_OUT_DIR') or os.path.join(ROOT, 'work', 'e2e_run')
-KNOWN_RESTRICTED_SOURCES = {'ikmmh', 'ManHuaGui', 'ykmh'}
+KNOWN_RESTRICTED_SOURCES = {'ikmmh', 'ManHuaGui', 'ykmh', 'cycomic'}
 BEIJING_TZ = timezone(timedelta(hours=8))
 CCC_MAINTENANCE_START = datetime(2026, 12, 12, 0, 0, tzinfo=BEIJING_TZ)
 CCC_MAINTENANCE_END = datetime(2026, 12, 14, 20, 0, tzinfo=BEIJING_TZ)
@@ -1696,6 +1696,11 @@ def conn_probe(key):
         elif key == 'ykmh':
             detail = (f"HTTP {code} —— Cloudflare 拦截当前探测出口；"
                       "连通级探针无法判断正文是否可读")
+        elif key == 'cycomic':
+            # 2026-12-25 复核: 部分地区海外机房出口(含 GitHub Actions)返回 403,
+            # 大陆直连节点与普通网络实测 200, 属已知网络限制而非站点故障。
+            detail = (f"HTTP {code} —— 部分海外机房出口被拦截；"
+                      "大陆直连节点与普通网络可访问，已记为已知网络限制")
         else:
             detail = f"HTTP {code} —— 站点或出口被拦截" + tail
         return result('BLOCKED', 'conn', code=code, detail=detail, steps=steps)
