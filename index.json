@@ -136,14 +136,6 @@
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/ccc.js"
   },
   {
-    "name": "51漫画",
-    "fileName": "manga51.js",
-    "key": "manga51",
-    "version": "1.1.0",
-    "description": "中文漫画综合源：搜索、地区/题材/进度分类，章节 AES 解密与 WebP 图片",
-    "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/manga51.js"
-  },
-  {
     "name": "如漫画",
     "fileName": "rumanhua.js",
     "key": "rumanhua",
@@ -246,14 +238,6 @@
     "version": "1.0.3",
     "description": "长目录中途截断时重试一次；识别上游缺失的图片域名",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/sisimanhua.js"
-  },
-  {
-    "name": "布卡漫画",
-    "fileName": "bukamh.js",
-    "key": "bukamh",
-    "version": "1.0.0",
-    "description": "中文漫画：搜索、AES 章节与图片响应解密；探索分页待复核",
-    "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/bukamh.js"
   },
   {
     "name": "嬉皮漫画",

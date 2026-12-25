@@ -31,7 +31,6 @@ KNOWN = {
     "ManHuaGui": ("search", "斗罗大陆"),
     "manben": ("search", "山海逆战"),
     "manga_dex": ("search", "one piece"),
-    "manga51": ("search", "百合"),
     "manhuaren": ("search", "海贼王"),
     "shonen_jump_plus": ("search", "SPY×FAMILY"),
     "nhentai": ("search", "chinese"),

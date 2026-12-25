@@ -39,7 +39,6 @@ import hashlib
 import hmac as hmac_mod
 import importlib.util
 import random
-import subprocess
 import urllib.parse
 import urllib.request
 import urllib.error
@@ -971,113 +970,6 @@ def e2e_wnacg():
     return result('ERROR', 'content', code=code, detail=f"图片链路失败 ({kind or code})", steps=steps)
 
 
-def decrypt_html_params(params):
-    """Decrypt the AES-128-CBC params used by 51漫画/如漫画 using openssl.
-
-    2026-11-27 起如漫画页面把 base64 经 JSON 编码输出(\\/ 与 \\u002b),
-    须先反转义再解码; 对无转义的旧格式是 no-op, 双向兼容。
-    """
-    unescaped = re.sub(r"\\u([0-9a-fA-F]{4})",
-                       lambda m: chr(int(m.group(1), 16)), params)
-    unescaped = unescaped.replace("\\/", "/")
-    raw = base64.b64decode(unescaped)
-    if len(raw) <= 16 or len(raw[16:]) % 16:
-        raise ValueError("invalid encrypted params")
-    key = b"9S8$vJnU2ANeSRoF"
-    proc = subprocess.run(
-        ["openssl", "enc", "-d", "-aes-128-cbc", "-K", key.hex(), "-iv", raw[:16].hex()],
-        input=raw[16:], capture_output=True, timeout=8, check=False,
-    )
-    if proc.returncode != 0:
-        raise ValueError(proc.stderr.decode("utf-8", "ignore")[:160] or "openssl decrypt failed")
-    return json.loads(proc.stdout.decode("utf-8"))
-
-
-def e2e_html_aes_source(name, search_url, base_url, detail_pattern, chapter_pattern,
-                       image_prefix="", search_headers=None):
-    """Shared content probe for the two verified AES-backed HTML sources."""
-    steps = []
-    h = search_headers or {"User-Agent": UA_BROWSER, "Referer": base_url + "/"}
-    code, body, ms = http_req(search_url, headers=h, timeout=15)
-    steps.append(f"入口 → HTTP {code} ({ms}ms)")
-    if code != 200:
-        return result('DOWN' if code == 'ERR' else 'BLOCKED', 'content', latency=ms, code=code, detail="入口请求失败", steps=steps)
-    body_text = body.decode("utf-8", "ignore") if isinstance(body, (bytes, bytearray)) else body
-    dm = re.search(detail_pattern, body_text, re.I)
-    if not dm:
-        return result('ERROR', 'content', code=code, detail="未解析到漫画详情链接", steps=steps)
-    detail_url = dm.group(0) if dm.group(0).startswith("http") else base_url + dm.group(0)
-    code, detail, ms = http_req(detail_url, headers=h, timeout=15)
-    steps.append(f"详情 → HTTP {code} ({ms}ms)")
-    if code != 200:
-        return result('ERROR', 'content', code=code, detail="详情请求失败", steps=steps)
-    detail_text = detail.decode("utf-8", "ignore") if isinstance(detail, (bytes, bytearray)) else detail
-    chapter_urls = []
-    for anchor in re.finditer(r'<a\b[^>]*href=[\"\']([^\"\']+)[\"\'][^>]*>(.*?)</a>', detail_text, re.I | re.S):
-        cm = re.search(chapter_pattern, anchor.group(1), re.I)
-        title = re.sub(r'<[^>]+>', '', anchor.group(2))
-        if cm and not re.search(r'预告|公告|通知|宣传|请假|活动|人设|设定', title):
-            link = cm.group(0)
-            chapter_url = link if link.startswith('http') else base_url + link
-            if chapter_url not in chapter_urls:
-                chapter_urls.append(chapter_url)
-    if not chapter_urls:
-        return result('ERROR', 'content', code=code, detail="未解析到正文章节链接", steps=steps)
-    last_code, last_kind, last_ms = None, None, -1
-    last_error = "章节图片列表为空"
-    for chapter_url in chapter_urls[:3]:
-        code, chapter, ms = http_req(chapter_url, headers=h, timeout=15)
-        last_code, last_ms = code, ms
-        steps.append(f"章节页 → HTTP {code} ({ms}ms)")
-        if code != 200:
-            last_error = "章节请求失败"
-            continue
-        chapter_text = chapter.decode("utf-8", "ignore") if isinstance(chapter, (bytes, bytearray)) else chapter
-        pm = re.search(r"params\s*=\s*'([^']+)'", chapter_text)
-        try:
-            if pm:
-                images = decrypt_html_params(pm.group(1)).get('images') or []
-            else:
-                images = []
-                for tag in re.findall(r'<img\b[^>]*>', chapter_text, re.I):
-                    if not re.search(r'class=[\"\'][^\"\']*\blazy-read\b', tag, re.I):
-                        continue
-                    source = re.search(r'data-src=[\"\']([^\"\']+)[\"\']', tag, re.I)
-                    if source:
-                        images.append(source.group(1))
-        except Exception as exc:
-            last_error = f"章节解密失败: {exc}"
-            continue
-        if not images or (len(images) <= 2 and len(chapter_urls) > 1):
-            last_error = "章节无正文图片或仅有短篇宣传样本"
-            continue
-        middle = len(images) // 2
-        candidates = list(dict.fromkeys(images[middle:middle + 2] + images[:3]))
-        for raw_image_url in candidates[:5]:
-            image_url = raw_image_url
-            if not re.match(r"^https?://", image_url):
-                image_url = image_prefix + image_url
-            code, image, ms = http_req(image_url, headers={"User-Agent": UA_BROWSER, "Referer": chapter_url}, timeout=15)
-            kind = img_magic(image)
-            last_code, last_kind, last_ms = code, kind, ms
-            steps.append(f"下载图片 → HTTP {code}, {len(image)} 字节 ({ms}ms), 识别 {kind or '非图片'}")
-            if code == 200 and len(image) >= 3000 and kind in IMAGE_FORMATS:
-                return result('OK_CONTENT', 'content', latency=ms, code=200,
-                              detail=f"端到端成功: {len(image)} 字节 {kind}", steps=steps)
-        last_error = f"图片链路失败 ({last_kind or last_code})"
-    return result('ERROR', 'content', latency=last_ms, code=last_code,
-                  detail=last_error, steps=steps)
-
-
-def e2e_manga51():
-    return e2e_html_aes_source(
-        '51漫画', 'https://m.51manga.com/search?key=%E7%99%BE%E5%90%88',
-        'https://m.51manga.com', r'/mh/[A-Za-z0-9]+', r'/show/[A-Za-z0-9]+\.html',
-        image_prefix='https://img1.baipiaoguai.org',
-        search_headers={"User-Agent": "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36"},
-    )
-
-
 def e2e_rumanhua_data():
     """如漫画新站 rumanhua2.com：Layer1 校验列表/详情/章节结构与解密载荷。
 
@@ -1751,7 +1643,6 @@ CONTENT_PROBES = {
     'shonen_jump_plus': e2e_shonen_jump_plus,
     'comic_walker': e2e_comic_walker,
     'ManHuaGui': e2e_manhuagui,
-    'manga51': e2e_manga51,
     'ccc': e2e_ccc,
 }
 DATA_PROBES = {'picacg': e2e_picacg, 'jm': e2e_jm, 'rumanhua': e2e_rumanhua_data}

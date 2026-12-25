@@ -84,15 +84,6 @@ sources:
       与站点 viewer JS 互锁); 需逆向其数据流后恢复验收
   ccc:
     keyword: 薛普先生與波希先生
-  manga51:
-    keyword: 百合
-    blocked_patterns:
-    - status: 403
-    - err: Connection refused
-    - err: timed out
-    - err: unexpected token
-    - err: Errno 111
-    blocked_reason: 图域拦机房 IP(403 HTML); 命中即归 BLOCKED, 验收通过时仍 PASS
   rumanhua:
     entry: explore
     explore_index: 0
@@ -161,9 +152,6 @@ sources:
     - err: unexpected token
     - err: Errno 111
     blocked_reason: 机房网络下站点响应超时; 命中即归 BLOCKED, 验收通过时仍 PASS
-  bukamh:
-    entry: explore
-    explore_index: 1
   hipmh:
     entry: explore
     explore_index: 0
