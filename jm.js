@@ -7,7 +7,7 @@ class JM extends ComicSource {
     // unique id of the source
     key = "jm"
 
-    version = "1.4.5"
+    version = "1.4.6"
 
     minAppVersion = "1.5.0"
 
@@ -338,7 +338,7 @@ class JM extends ComicSource {
         let kJmSecret = "185Hcomic3PAPP7R"
         let res = await Network.get(url, this.getApiHeaders(time))
         if(res.status !== 200) {
-            if(res.status === 401) {
+            if(res.status === 401 || res.status === 403 || res.status === 429) {
                 let json = {}
                 try { json = JSON.parse(res.body) } catch (e) { /* 部分分流 401 返回 html */ }
                 let message = json.errorMsg
@@ -356,6 +356,13 @@ class JM extends ComicSource {
             throw new Error('Invalid Response')
         }
         let data = json.data
+        // 部分线路对公开章节返回成功状态和空数组。仅允许同一章节在已有线路上重试。
+        if (!this.isLogged && !this.loadData("uid") && url.startsWith("https://") &&
+            /^\/chapter\?id=\d+$/.test(url.substring(url.indexOf("/", 8))) &&
+            json.code === 200 && !json.errorMsg && !json.message &&
+            Array.isArray(data) && data.length === 0) {
+            throw new Error("章节线路返回空数组，未取得图片")
+        }
         if(typeof data !== 'string') {
             let error = new Error('Invalid Data')
             error.noFailover = true

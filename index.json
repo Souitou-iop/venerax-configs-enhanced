@@ -3,8 +3,8 @@
     "name": "拷贝漫画",
     "fileName": "copy_manga.js",
     "key": "copy_manga",
-    "version": "1.6.4",
-    "description": "首页连接失败或返回空列表时自动换线；详情、章节支持跨镜像重试",
+    "version": "1.6.5",
+    "description": "匿名搜索和详情断连时尝试备用线路，修正搜索分页；部分详情仍受站点限制",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/copy_manga.js"
   },
   {
@@ -59,16 +59,16 @@
     "name": "漫画柜",
     "fileName": "manhuagui.js",
     "key": "ManHuaGui",
-    "version": "2.0.0",
-    "description": "漫画柜：搜索、分类与分组章节，内置 LZString/packer 解码；图片 CDN 受网络出口影响",
+    "version": "2.0.1",
+    "description": "搜索最长等待 30 秒，匿名连接中断后重试一次。站点持续超时仍会报错",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/manhuagui.js"
   },
   {
     "name": "禁漫天堂",
     "fileName": "jm.js",
     "key": "jm",
-    "version": "1.4.5",
-    "description": "18comic核心站：支持官方5条线路自动故障转移、12h域名缓存与打乱算法对齐",
+    "version": "1.4.6",
+    "description": "公开章节返回空数组时换线重试同一章，登录和限流响应不重试",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/jm.js"
   },
   {
@@ -347,8 +347,8 @@
     "name": "优酷漫画",
     "fileName": "ykmh.js",
     "key": "ykmh",
-    "version": "1.0.2",
-    "description": "chapterImages 直链图；短时高频可能触发 IP 403，内置低频使用",
+    "version": "1.0.3",
+    "description": "临时网关错误或连接重置时重试一次，持续 520 时明确报错",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/ykmh.js"
   },
   {
