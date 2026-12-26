@@ -1,0 +1,2613 @@
+{
+  "diagnose_history_schema_version": 1,
+  "run_id": "51915756798",
+  "report_hash": "07860ff042a895b5631b7851c67549be7ed0dacf40e017bbb37c85f788920188",
+  "captured_at": "2026-12-26T07:45:08.299642",
+  "context": {
+    "mode": "live",
+    "strict": true,
+    "runtime_build_id": "f1fab426874311a0b355473082c16582e6861a25",
+    "runner_build_id": "b7208bf36aa5531e110d72f1404e16859816c747",
+    "config_hash": "562d803031a22489",
+    "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+    "platform_family": "linux-x86_64",
+    "environment_id": "",
+    "source_commit": "b7208bf36aa5531e110d72f1404e16859816c747"
+  },
+  "complete": true,
+  "source_count": 46,
+  "sources": [
+    {
+      "key": "copy_manga",
+      "name": "拷贝漫画",
+      "version": "1.6.4",
+      "source_sha256": "1bce12333827bfca34f053604f54c14ddb7da4b0139ebb70efc1a3a93cb8e10e",
+      "state": "FAIL",
+      "error_code": "SOURCE_SEARCH_ERROR",
+      "verification_level": "metadata_only",
+      "evidence": {
+        "error_origin": "source",
+        "evidence_type": "stderr",
+        "suspected_cause": "unknown"
+      },
+      "first_failed_stage": "search",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "FAIL",
+          "error_code": "SOURCE_SEARCH_ERROR",
+          "evidence": {
+            "error_origin": "source",
+            "evidence_type": "stderr",
+            "suspected_cause": "unknown"
+          }
+        }
+      ]
+    },
+    {
+      "key": "Komiic",
+      "name": "Komiic",
+      "version": "1.1.7",
+      "source_sha256": "65bb00adc2bd6995fbfafee12ebc70801080bffe04cd55656283c146acab5d45",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "16",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "16",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "manga_dex",
+      "name": "MangaDex",
+      "version": "1.2.3",
+      "source_sha256": "",
+      "state": "SKIP",
+      "error_code": "",
+      "verification_level": "metadata_only",
+      "evidence": {},
+      "first_failed_stage": "",
+      "stages": []
+    },
+    {
+      "key": "zaimanhua",
+      "name": "再漫画",
+      "version": "1.0.3",
+      "source_sha256": "ed96dc12e3820510493520f6714be67940674afe38dcbbd46fad58d4f578113f",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "38",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "38",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "baozi",
+      "name": "包子漫画",
+      "version": "1.1.9",
+      "source_sha256": "5be0bab82e4ec66240213d50c6f7c6529f1ef930d3585861a0e3a7198d81314d",
+      "state": "BLOCKED",
+      "error_code": "NETWORK_STATUS_BLOCKED",
+      "verification_level": "metadata_only",
+      "evidence": {
+        "confidence": "medium",
+        "error_origin": "source",
+        "evidence_type": "http_status",
+        "expected_environment_constraint": true,
+        "http_status": 403,
+        "suspected_cause": "uncertain"
+      },
+      "first_failed_stage": "search",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "BLOCKED",
+          "error_code": "NETWORK_STATUS_BLOCKED",
+          "evidence": {
+            "confidence": "medium",
+            "error_origin": "source",
+            "evidence_type": "http_status",
+            "expected_environment_constraint": true,
+            "http_status": 403,
+            "suspected_cause": "uncertain"
+          }
+        }
+      ]
+    },
+    {
+      "key": "manhuaren",
+      "name": "漫画人",
+      "version": "2.0.1",
+      "source_sha256": "2891d52138363d91c050d8c438581094c3950300ac6385170482522f538a213b",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "199",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "199",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "ikmmh",
+      "name": "爱看漫",
+      "version": "1.0.9",
+      "source_sha256": "",
+      "state": "SKIP",
+      "error_code": "",
+      "verification_level": "metadata_only",
+      "evidence": {},
+      "first_failed_stage": "",
+      "stages": []
+    },
+    {
+      "key": "ManHuaGui",
+      "name": "漫画柜",
+      "version": "2.0.0",
+      "source_sha256": "af7d872d71a28b745b2f8168a8054ac0a30196360b1bdabe6c3a77f02c3ffcca",
+      "state": "ERROR",
+      "error_code": "RUNNER_TIMEOUT",
+      "verification_level": "metadata_only",
+      "evidence": {
+        "evidence_type": "runner"
+      },
+      "first_failed_stage": "search",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "ERROR",
+          "error_code": "RUNNER_TIMEOUT",
+          "evidence": {
+            "evidence_type": "runner"
+          }
+        }
+      ]
+    },
+    {
+      "key": "jm",
+      "name": "禁漫天堂",
+      "version": "1.4.5",
+      "source_sha256": "833f04817db4790031ab99e5815b5da6eeaf478be9cf505f61d03e71bde015c2",
+      "state": "FAIL",
+      "error_code": "SOURCE_PAGES_ERROR",
+      "verification_level": "source_chain",
+      "evidence": {
+        "evidence_type": "stderr",
+        "suspected_cause": "unknown"
+      },
+      "first_failed_stage": "pages",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "FAIL",
+          "error_code": "SOURCE_PAGES_ERROR",
+          "evidence": {
+            "evidence_type": "stderr",
+            "suspected_cause": "unknown"
+          }
+        }
+      ]
+    },
+    {
+      "key": "picacg",
+      "name": "Picacg",
+      "version": "1.0.10",
+      "source_sha256": "526b926695fbda5a96fbe7166a0d13470c106f2d01dbf86d4ef8a730c2783ae6",
+      "state": "BLOCKED",
+      "error_code": "AUTH_REQUIRED",
+      "verification_level": "metadata_only",
+      "evidence": {
+        "confidence": "high",
+        "error_origin": "source",
+        "evidence_type": "auth",
+        "marker": "not logged in",
+        "suspected_cause": "auth_required"
+      },
+      "first_failed_stage": "search",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "BLOCKED",
+          "error_code": "AUTH_REQUIRED",
+          "evidence": {
+            "confidence": "high",
+            "error_origin": "source",
+            "evidence_type": "auth",
+            "marker": "not logged in",
+            "suspected_cause": "auth_required"
+          }
+        }
+      ]
+    },
+    {
+      "key": "ehentai",
+      "name": "ehentai",
+      "version": "1.2.6",
+      "source_sha256": "",
+      "state": "SKIP",
+      "error_code": "",
+      "verification_level": "metadata_only",
+      "evidence": {},
+      "first_failed_stage": "",
+      "stages": []
+    },
+    {
+      "key": "nhentai",
+      "name": "nhentai",
+      "version": "2.0.1",
+      "source_sha256": "e1d43590e6f70e5511862b6fcf523d53e296459cd86df713dc80cac3fd4a6995",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "28",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "28",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "hitomi",
+      "name": "hitomi.la",
+      "version": "2.0.2",
+      "source_sha256": "a290ca7cbad7051ea34771a93791286f4ae9982e8118acc0fd3fd26dac56e809",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_bytes",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "6",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "",
+          "unsupported_decode_count": "2"
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "6",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "",
+              "unsupported_decode_count": "2"
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "wnacg",
+      "name": "紳士漫畫",
+      "version": "2.0.3",
+      "source_sha256": "48253233d48994b2c1f5cf545014aef1659c07ce3ad6414b037a9f2d412b5238",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "122",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "122",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "shonen_jump_plus",
+      "name": "少年ジャンプ＋",
+      "version": "1.1.4",
+      "source_sha256": "",
+      "state": "SKIP",
+      "error_code": "",
+      "verification_level": "metadata_only",
+      "evidence": {},
+      "first_failed_stage": "",
+      "stages": []
+    },
+    {
+      "key": "comic_walker",
+      "name": "カドコミ",
+      "version": "1.1.1",
+      "source_sha256": "",
+      "state": "SKIP",
+      "error_code": "",
+      "verification_level": "metadata_only",
+      "evidence": {},
+      "first_failed_stage": "",
+      "stages": []
+    },
+    {
+      "key": "ccc",
+      "name": "CCC追漫台",
+      "version": "1.1.1",
+      "source_sha256": "bb88a1052e6d39e4405668b0839d5435e431fddfbe432190924ea2e0bf54717a",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "13",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "13",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "rumanhua",
+      "name": "\\u5982\\u6f2b\\u753b",
+      "version": "2.0.0",
+      "source_sha256": "9cef17c03009541f2ffd60d935b14d130108bc9310bc82fff91ad0124d105831",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "29",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "29",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "mkzhan",
+      "name": "漫客栈",
+      "version": "1.0.1",
+      "source_sha256": "cc1e896d88eb98509cf393b24233502884e7dffdb62aac66b872bcedb4e4d450",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "9",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "9",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "dongmanla",
+      "name": "动漫啦",
+      "version": "1.0.2",
+      "source_sha256": "62792a2b17e4d15efd9b6780287dde1487aeecbcda239dcfae6b963dfa9f9c9a",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "4",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "4",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "mangabz",
+      "name": "Mangabz",
+      "version": "1.0.0",
+      "source_sha256": "cc0980b8961291596bebd58dedefe1732a89b2fd477823cbc39dcdb74d36a13d",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "190",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "190",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "kanman",
+      "name": "看漫画",
+      "version": "1.0.0",
+      "source_sha256": "64013d8686ae466795681cb2cb8735fb424d4fa8d132f815d71ed4c0cdd8e4c8",
+      "state": "ERROR",
+      "error_code": "RUNNER_TIMEOUT",
+      "verification_level": "metadata_only",
+      "evidence": {
+        "evidence_type": "runner"
+      },
+      "first_failed_stage": "search",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "ERROR",
+          "error_code": "RUNNER_TIMEOUT",
+          "evidence": {
+            "evidence_type": "runner"
+          }
+        }
+      ]
+    },
+    {
+      "key": "baihehui",
+      "name": "百合会",
+      "version": "1.0.1",
+      "source_sha256": "",
+      "state": "SKIP",
+      "error_code": "",
+      "verification_level": "metadata_only",
+      "evidence": {},
+      "first_failed_stage": "",
+      "stages": []
+    },
+    {
+      "key": "comick",
+      "name": "comick",
+      "version": "1.2.3",
+      "source_sha256": "2c16938e08c271eaa759601a8369176677c9b2f0a57a46f29a856e7d8f7b6e0d",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "56",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "56",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "hcomic",
+      "name": "H-Comic",
+      "version": "1.0.0",
+      "source_sha256": "d720a91a1036f705878c4922da25100c672969671332f1016463e0157ab8738d",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "20",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "20",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "hot_manga",
+      "name": "热辣漫画",
+      "version": "1.0.2",
+      "source_sha256": "d52715c42844a83eb53a49428b0d27851a438395514a047c689e797563540213",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "5",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "5",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "manwaba",
+      "name": "漫蛙漫画",
+      "version": "2.0.5",
+      "source_sha256": "54475b856c0e437bc6edba38a7f408bdd0e6ccb3ddb6378fcb2185c6331b1d23",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "83",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "83",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "mxs",
+      "name": "漫小肆",
+      "version": "1.0.2",
+      "source_sha256": "19cd942031e24d4efe5794bdf8547d0d6272fa4eee109224d15e9e42e10e89ef",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "190",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "190",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "xmanhua",
+      "name": "X漫画",
+      "version": "1.0.0",
+      "source_sha256": "5ecf6e915b2a28f0fd5a0c5b15bf39a71628aeab6540393aa257de67812930b4",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "190",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "190",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "sisimanhua",
+      "name": "思思漫画",
+      "version": "1.0.3",
+      "source_sha256": "6205aaa094e3938909ac44b4ec11e3e4ad1afccf617179dd26e4121afbb4df5a",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "24",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "24",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "hipmh",
+      "name": "嬉皮漫画",
+      "version": "1.0.1",
+      "source_sha256": "d6f240e297f9e82cba0f471bfdee071d2a666e11459ced8294211c94d0ea6bda",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "18",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "18",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "wmanhua",
+      "name": "W漫画",
+      "version": "1.0.5",
+      "source_sha256": "2933291187b25d288081cca9f68c43bda4be3f50f46c0d5096079ab40e81d794",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "9",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "9",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "shenqimanhua",
+      "name": "神奇漫画",
+      "version": "1.1.1",
+      "source_sha256": "020006ad5096e3d5e56ce3e496e995afcd32ab15e1920435cf5950017fddc415",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "46",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "46",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "manben",
+      "name": "漫本",
+      "version": "1.0.1",
+      "source_sha256": "510e579b7d40babd86f987eec4932082417e71638a491ccee1ce28ba5b9a636a",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "2",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "2",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "mhkan",
+      "name": "漫画看",
+      "version": "1.0.2",
+      "source_sha256": "4a92e8084f88f3f4939d1ca1b325df43eb70ba5864a1a62d57a7f9318ce7f36c",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "21",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "21",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "remenmanhua",
+      "name": "热门漫画",
+      "version": "1.0.0",
+      "source_sha256": "01e7188b1f01c1147ca19d4816a14fa892aac0ef8d9c5d5c5590ce2619149daa",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "3",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "3",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "manhuapi",
+      "name": "漫画皮",
+      "version": "1.0.0",
+      "source_sha256": "50f7411e9c2bd2e162f370b5cfa1149f1527c7b203e4eef601cc85647c8e3d14",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "7",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "7",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "dm5",
+      "name": "动漫屋",
+      "version": "1.0.0",
+      "source_sha256": "00d968a966de8337ee1cb91c35a8cd4e6eacd019e52bd49cb2e3fedeab2878aa",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "12",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "12",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "jisu",
+      "name": "极速漫画",
+      "version": "1.0.0",
+      "source_sha256": "095d7eb4954e970fafbdaa804d03ab0b3d00d5fac31417668cb1999529644b87",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "2",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "2",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "zymk",
+      "name": "知音漫客",
+      "version": "1.0.0",
+      "source_sha256": "74869e340bcc8956b135fe35293151d62271098ee30015ed2b4e2e1561cae6a4",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "1",
+          "images_attempted": "1",
+          "images_verified": "1",
+          "decoded_image_count": "1",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "1",
+              "images_attempted": "1",
+              "images_verified": "1",
+              "decoded_image_count": "1",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "rawkuma",
+      "name": "Rawkuma",
+      "version": "1.0.0",
+      "source_sha256": "74677d419658248964b32fdabc71a0ea3aaa1bef500d3d75189a102914afdc8b",
+      "state": "BLOCKED",
+      "error_code": "NETWORK_STATUS_BLOCKED",
+      "verification_level": "metadata_only",
+      "evidence": {
+        "confidence": "medium",
+        "error_origin": "source",
+        "evidence_type": "http_status",
+        "expected_environment_constraint": true,
+        "http_status": 403,
+        "suspected_cause": "uncertain"
+      },
+      "first_failed_stage": "search",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "BLOCKED",
+          "error_code": "NETWORK_STATUS_BLOCKED",
+          "evidence": {
+            "confidence": "medium",
+            "error_origin": "source",
+            "evidence_type": "http_status",
+            "expected_environment_constraint": true,
+            "http_status": 403,
+            "suspected_cause": "uncertain"
+          }
+        }
+      ]
+    },
+    {
+      "key": "jcomic",
+      "name": "JComic",
+      "version": "1.1.1",
+      "source_sha256": "e2f68154d19d8a4f416138f6ce7e4f655ec16bc79c35f7f947fea4e9a079e6fd",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "27",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "27",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "goda",
+      "name": "GoDa漫画",
+      "version": "1.2.1",
+      "source_sha256": "2ea20c673a7f421131cb7013f7daa0df0ba2aa88ffc01d7b72b1271c5e496232",
+      "state": "BLOCKED",
+      "error_code": "NETWORK_STATUS_BLOCKED",
+      "verification_level": "metadata_only",
+      "evidence": {
+        "confidence": "medium",
+        "error_origin": "source",
+        "evidence_type": "http_status",
+        "expected_environment_constraint": true,
+        "http_status": 403,
+        "suspected_cause": "uncertain"
+      },
+      "first_failed_stage": "search",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "BLOCKED",
+          "error_code": "NETWORK_STATUS_BLOCKED",
+          "evidence": {
+            "confidence": "medium",
+            "error_origin": "source",
+            "evidence_type": "http_status",
+            "expected_environment_constraint": true,
+            "http_status": 403,
+            "suspected_cause": "uncertain"
+          }
+        }
+      ]
+    },
+    {
+      "key": "ykmh",
+      "name": "优酷漫画",
+      "version": "1.0.2",
+      "source_sha256": "a3bca1a183bb402d23e9d6f41dd97cdda84e2a628b47665686ec581bd75175e6",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "9",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "9",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "cycomic",
+      "name": "次元漫画",
+      "version": "1.0.1",
+      "source_sha256": "a8a490b60f167b9ed914e6441be601f3f6fd0574254b88ad50dc7d662edcb000",
+      "state": "BLOCKED",
+      "error_code": "NETWORK_STATUS_BLOCKED",
+      "verification_level": "metadata_only",
+      "evidence": {
+        "confidence": "medium",
+        "error_origin": "source",
+        "evidence_type": "http_status",
+        "expected_environment_constraint": true,
+        "http_status": 403,
+        "suspected_cause": "uncertain"
+      },
+      "first_failed_stage": "search",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "BLOCKED",
+          "error_code": "NETWORK_STATUS_BLOCKED",
+          "evidence": {
+            "confidence": "medium",
+            "error_origin": "source",
+            "evidence_type": "http_status",
+            "expected_environment_constraint": true,
+            "http_status": 403,
+            "suspected_cause": "uncertain"
+          }
+        }
+      ]
+    },
+    {
+      "key": "roum27",
+      "name": "肉漫屋",
+      "version": "1.1.1",
+      "source_sha256": "67e2ba709b5421967e84ade61ddd2dc9f562e08575a2740dac1d9c10be99927f",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "183",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "183",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    }
+  ]
+}
