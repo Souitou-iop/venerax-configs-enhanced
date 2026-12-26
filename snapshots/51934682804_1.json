@@ -1,0 +1,104 @@
+{
+  "diagnose_history_schema_version": 1,
+  "run_id": "51934682804_1",
+  "report_hash": "f7469015a037d8e9ee76b177681d489dd211888f83be584880a68083cedac783",
+  "captured_at": "2026-12-26T10:29:32.563339+00:00",
+  "context": {
+    "mode": "live",
+    "strict": true,
+    "runtime_build_id": "f1fab426874311a0b355473082c16582e6861a25",
+    "runner_build_id": "e02fc782e98aabdeaad3c3b188a55c853f65f2d7",
+    "config_hash": "562d803031a22489",
+    "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+    "platform_family": "linux-x86_64",
+    "environment_id": "",
+    "source_commit": "e02fc782e98aabdeaad3c3b188a55c853f65f2d7"
+  },
+  "complete": true,
+  "scope": "focused",
+  "source_count": 2,
+  "sources": [
+    {
+      "key": "ManHuaGui",
+      "name": "漫画柜",
+      "version": "2.0.1",
+      "source_sha256": "b612642003f7dbc76616df6b9866dce9bed0784f44e6d83efb23cfc551e492a1",
+      "state": "FAIL",
+      "error_code": "SOURCE_SEARCH_ERROR",
+      "verification_level": "metadata_only",
+      "evidence": {
+        "error_origin": "source",
+        "evidence_type": "stderr",
+        "suspected_cause": "unknown"
+      },
+      "first_failed_stage": "search",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "FAIL",
+          "error_code": "SOURCE_SEARCH_ERROR",
+          "evidence": {
+            "error_origin": "source",
+            "evidence_type": "stderr",
+            "suspected_cause": "unknown"
+          }
+        }
+      ]
+    },
+    {
+      "key": "ykmh",
+      "name": "优酷漫画",
+      "version": "1.0.3",
+      "source_sha256": "aaddc40891ac5c08eb197319076b197de0359797236b07a3b7b22309ad7b026e",
+      "state": "FAIL",
+      "error_code": "SOURCE_SEARCH_ERROR",
+      "verification_level": "metadata_only",
+      "evidence": {
+        "error_origin": "source",
+        "evidence_type": "http_status",
+        "expected_environment_constraint": false,
+        "http_status": 520,
+        "suspected_cause": "uncertain"
+      },
+      "first_failed_stage": "search",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "FAIL",
+          "error_code": "SOURCE_SEARCH_ERROR",
+          "evidence": {
+            "error_origin": "source",
+            "evidence_type": "http_status",
+            "expected_environment_constraint": false,
+            "http_status": 520,
+            "suspected_cause": "uncertain"
+          }
+        }
+      ]
+    }
+  ]
+}
