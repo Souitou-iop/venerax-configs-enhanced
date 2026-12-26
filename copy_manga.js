@@ -4,7 +4,7 @@ class CopyManga extends ComicSource {
 
     key = "copy_manga"
 
-    version = "1.6.4"
+    version = "1.6.5"
 
     minAppVersion = "1.6.0"
 
@@ -181,11 +181,11 @@ class CopyManga extends ComicSource {
     }
 
     get copyRegion() {
-        return this.loadSetting('region') || this.defaultCopyRegion
+        return this.loadSetting('region') || CopyManga.defaultCopyRegion
     }
 
     get imageQuality() {
-        return this.loadSetting('image_quality') || this.defaultImageQuality
+        return this.loadSetting('image_quality') || CopyManga.defaultImageQuality
     }
 
     init() {
@@ -514,35 +514,52 @@ class CopyManga extends ComicSource {
             if (keyword.startsWith("作者:")) {
                 author = keyword.substring("作者:".length).trim();
             }
-            let res;
-            // 通过onClickTag传入时有"作者:"前缀，处理这种情况
-            if (author && author in this.author_path_word_dict) {
-                let path_word = encodeURIComponent(this.author_path_word_dict[author]);
-                res = await Network.get(
-                    `${this.apiUrl}/api/v3/comics?limit=30&offset=${(page - 1) * 30}&ordering=-datetime_updated&author=${path_word}`,
-                    this.headers
-                )
+            const limit = 30
+            const paging = `limit=${limit}&offset=${((page || 1) - 1) * limit}`
+            let path
+            if (author && this.author_path_word_dict?.[author]) {
+                path = `/api/v3/comics?${paging}&ordering=-datetime_updated&author=${encodeURIComponent(this.author_path_word_dict[author])}`
+            } else {
+                const searchPath = this.loadSetting("search_api") === "webAPI"
+                    ? CopyManga.searchApi : "/api/v3/search/comic"
+                path = `${searchPath}?${paging}&q=${encodeURIComponent(keyword)}&q_type=${encodeURIComponent(options?.[0] || "")}`
             }
-            // 一般的搜索情况
-            else {
-                let q_type = "";
-                if (options && options[0]) {
-                    q_type = options[0];
+            // 只有匿名只读搜索允许切换内置线路。有效的空结果不重试。
+            const endpoints = this.loadData("token") || this.isLogged ? [this.apiUrl] : this.orderedEndpoints()
+            let data, lastError
+            for (const base of endpoints) {
+                let res
+                const headers = this.headers
+                try {
+                    res = await Network.get(base + path, headers)
+                } catch (error) {
+                    lastError = error
+                    continue
                 }
-                keyword = encodeURIComponent(keyword)
-                let search_url = this.loadSetting('search_api') === "webAPI"
-                    ? `${this.apiUrl}${CopyManga.searchApi}`
-                    : `${this.apiUrl}/api/v3/search/comic`
-                res = await Network.get(
-                    `${search_url}?limit=30&offset=${(page - 1) * 30}&q=${keyword}&q_type=${q_type}`,
-                    this.headers
-                )
+                if (res.status >= 500 && res.status < 600) {
+                    lastError = new Error(`搜索服务异常 HTTP ${res.status}`)
+                    continue
+                }
+                if (res.status !== 200) throw new Error(`搜索失败 HTTP ${res.status}`)
+                let response
+                try {
+                    response = JSON.parse(res.body)
+                } catch (_) {
+                    lastError = new Error("搜索接口未返回 JSON")
+                    continue
+                }
+                if (response?.code != null && Number(response.code) !== 200) {
+                    throw new Error(response.message || `搜索失败：${response.code}`)
+                }
+                if (!Array.isArray(response?.results?.list)) {
+                    lastError = new Error("搜索结果缺少列表")
+                    continue
+                }
+                data = response
+                if (endpoints.length > 1) this.saveData("_lastGoodEndpoint", base)
+                break
             }
-            if (res.status !== 200) {
-                throw `Invalid status code: ${res.status}`
-            }
-
-            let data = JSON.parse(res.body)
+            if (!data) throw lastError
 
             function parseComic(comic) {
                 if (comic["comic"] !== null && comic["comic"] !== undefined) {
@@ -570,7 +587,7 @@ class CopyManga extends ComicSource {
 
             return {
                 comics: data["results"]["list"].map(parseComic),
-                maxPage: (data["results"]["total"] - (data["results"]["total"] % 21)) / 21 + 1
+                maxPage: Math.max(1, Math.ceil((Number(data.results.total) || 0) / limit))
             }
         },
         optionList: [
@@ -779,7 +796,15 @@ class CopyManga extends ComicSource {
             let comicRes = null;
             let lastDetailErr = "未能加载作品详情";
             for (let base of endpoints) {
-                let res = await Network.get(`${base}/api/v3/comic2/${id}?${detailQuery}`, this.headers);
+                let res;
+                const headers = this.headers;
+                try {
+                    res = await Network.get(`${base}/api/v3/comic2/${id}?${detailQuery}`, headers);
+                } catch (error) {
+                    if (this.loadData("token") || this.isLogged) throw error;
+                    lastDetailErr = error;
+                    continue;
+                }
                 if (res.status !== 200) {
                     if (is210(res)) {
                         lastDetailErr = errMsgOf(res) || "作品不可用或受限";

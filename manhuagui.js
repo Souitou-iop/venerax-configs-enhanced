@@ -93,7 +93,7 @@ class ManHuaGui extends ComicSource {
 
     key = "ManHuaGui"
 
-    version = "2.0.0"
+    version = "2.0.1"
 
     minAppVersion = "1.6.0"
 
@@ -1151,6 +1151,27 @@ class ManHuaGui extends ComicSource {
 
     // ============================== 搜索 ==============================
 
+    // 客户端网络桥没有取消接口。只重试已断开的匿名请求，避免同时发出两次搜索。
+    async _searchDocument(url) {
+        const fetchDoc = () => this._fetchDoc(url, { referer: `${this.baseUrl}/` })
+        const request = async () => {
+            try {
+                return await fetchDoc()
+            } catch (error) {
+                if (this._cookie() || !/connection (reset|closed)|unexpected eof/i.test(String(error))) {
+                    throw error
+                }
+                return fetchDoc()
+            }
+        }
+        return Promise.race([
+            request(),
+            new Promise((_, reject) => setTimeout(() => {
+                reject(new Error("漫画柜搜索等待超过 30 秒，站点未响应，请稍后重试"))
+            }, 30000))
+        ])
+    }
+
     search = {
         /**
          * @param keyword {string}
@@ -1165,7 +1186,7 @@ class ManHuaGui extends ComicSource {
             options = options || []
             let type = options[0] ? String(options[0]).split("-")[0] : "0"
             let url = this._searchUrl(kw, type, page)
-            let doc = await this._fetchDoc(url, { referer: `${this.baseUrl}/` })
+            let doc = await this._searchDocument(url)
             try {
                 let comics = []
                 for (let li of doc.querySelectorAll("div.book-result li")) {

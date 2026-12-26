@@ -9,16 +9,16 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: comic-health-check
+  group: comic-health-check-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
   issues: write
 
 jobs:
   health-check:
-    name: Dual-Engine Latency Probe & Auto Update
+    name: Dual-Engine Health Check
     runs-on: ubuntu-latest
     # Hard stop well before the 360min default; every in-script request is bounded (10-15s),
     # a healthy full run stays far below this even with retries.
@@ -28,7 +28,7 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -51,6 +51,7 @@ jobs:
           PY
 
       - name: Restore probe runtime state
+        if: github.ref == 'refs/heads/main'
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -66,11 +67,13 @@ jobs:
           PROBE_HOST: ${{ secrets.PROBE_HOST }}
           PROBE_USER: ${{ secrets.PROBE_USER || 'probe-runner' }}
         run: |
-          python scripts/e2e_health_check.py --production
+          args=(--production)
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]]; then args+=(--light); fi
+          python scripts/e2e_health_check.py "${args[@]}"
         continue-on-error: true
 
       - name: Send Alert Issue & Push Notification (if degraded)
-        if: always()
+        if: always() && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           PROBE_OUTCOME: ${{ steps.run_probe.outcome }}
@@ -117,7 +120,7 @@ jobs:
         # 按 Issue 维度判断：每个 Issue 只跟踪标题里列出的源，这些源全部恢复就关闭它。
         # 旧逻辑「所有告警源都恢复才关闭」会被长期不可达的源（51漫画/布卡漫画站点下线）
         # 卡死，导致已恢复源的 Issue 永远关不掉、每轮重复评论。
-        if: always()
+        if: always() && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -134,7 +137,7 @@ jobs:
           python scripts/alert_issues.py "$META"
 
       - name: Save probe runtime state
-        if: always()
+        if: always() && github.ref == 'refs/heads/main'
         uses: actions/cache/save@v4
         with:
           path: |
@@ -142,12 +145,21 @@ jobs:
             work/e2e_run/probe_state.json
           key: probe-runtime-state-${{ github.run_id }}
 
+      - name: Share only source status with VSA
+        if: "!cancelled() && github.ref == 'refs/heads/main' && steps.run_probe.outcome == 'success'"
+        uses: actions/cache/save@v4
+        with:
+          path: work/e2e_run/probe_state.json
+          key: vsa-site-state-v1-${{ github.run_id }}-${{ github.run_attempt }}
+
       - name: Upload probe artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: e2e-run-${{ github.run_id }}
-          path: work/e2e_run/
+          path: |
+            work/e2e_run/
+            !work/e2e_run/copy_device.json
           retention-days: 14
 
       - name: Propagate Final Status

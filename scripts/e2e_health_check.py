@@ -1576,7 +1576,7 @@ def conn_probe(key):
     tail = f"（{snippet}）" if snippet else ''
     if code in (200, 201, 206):
         return result('OK_CONN', 'conn', latency=ms, code=code,
-                      detail="连通正常; 未接入内容级探测（仅状态码）", steps=steps)
+                      detail="入口连通，本次未验证正文", steps=steps)
     if code == 401:
         return result('LOGIN_REQUIRED', 'conn', code=code,
                       detail=f"HTTP {code} —— 入口需登录账号", steps=steps)
@@ -1648,19 +1648,36 @@ CONTENT_PROBES = {
 DATA_PROBES = {'picacg': e2e_picacg, 'jm': e2e_jm, 'rumanhua': e2e_rumanhua_data}
 
 
-def run_overseas():
+# These readers have independent VSA coverage. Keep the deep probes for manual
+# diagnosis and pending incidents so a successful homepage never clears an image failure.
+VSA_DELEGATED = {"nhentai", "hitomi", "wnacg", "zaimanhua", "manhuaren", "ccc"}
+
+
+def probe_tier(key, light, pending):
+    if key in DATA_PROBES:
+        return "data"
+    if key not in CONTENT_PROBES:
+        return "conn"
+    if light and key in VSA_DELEGATED and key not in pending:
+        return "conn"
+    return "content"
+
+
+def run_overseas(light=False):
+    pending = {k for k, item in load_probe_state().items()
+               if item.get("alerted") or item.get("consecutive_bad")} if light else set()
     print("\n🌍 [海外列] 按源分级探测（内容／数据／连通）...")
     results = {}
     for key in hhc.PROBES:
+        tier = probe_tier(key, light, pending)
         try:
-            if key in CONTENT_PROBES:
+            if tier == "content":
                 res = CONTENT_PROBES[key]()
-            elif key in DATA_PROBES:
+            elif tier == "data":
                 res = DATA_PROBES[key]()
             else:
                 res = conn_probe(key)
         except Exception as e:
-            tier = 'content' if key in CONTENT_PROBES else 'data' if key in DATA_PROBES else 'conn'
             res = result('ERROR', tier, detail=f"探针自身异常: {e}")
         results[key] = res
         print(f"  [{key:16}] {res['verdict']:14} ({res['latency_ms']}ms) {res['detail'][:70]}")
@@ -1872,6 +1889,7 @@ def build_alert_body(overseas, mainland, engine_name, content_bad, conn_core_bad
 
 def main():
     parser = argparse.ArgumentParser(description='VeneraX E2E health probe')
+    parser.add_argument('--light', action='store_true', help='delegate stable readers to VSA')
     parser.add_argument('--production', action='store_true', help='persist alert state across runs')
     parser.add_argument('--write-readme', action='store_true', help='deprecated compatibility flag; only a preview is generated')
     args = parser.parse_args()
@@ -1892,7 +1910,7 @@ def main():
     print(f"[Step 1] 索引校验通过: {len(sources)} 个源文件齐全")
 
     # Step 2: 海外端到端探测（对应 "Run Hybrid Health Check" 海外列）
-    overseas = run_overseas()
+    overseas = run_overseas(light=args.light)
 
     # Step 3: 大陆双引擎探测（SSH 优先 → Globalping 故障转移；本地无 SSH Secret, 演练故障转移路径）
     mainland, engine_name = run_mainland()

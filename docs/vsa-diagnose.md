@@ -36,11 +36,11 @@ The baseline must match the current report's mode, strict flag, runtime build, c
 
 Each event carries observed facts, a bounded hypothesis, confidence and up to three next checks. A hypothesis never replaces the original VSA state or evidence.
 
-## Daily Actions flow
+## Scheduled and manual runs
 
-The scheduled and manual Source Assurance workflow keeps the strict VSA result. It uploads the raw VSA report even when the live command returns a nonzero status. A read-only Diagnose job then creates the daily Markdown summary and a sanitized snapshot. A separate archive job runs only for scheduled or manual trusted runs and writes snapshots to the `vsa-history` branch with `contents: write`.
+The scheduled and manual Source Assurance workflow keeps the strict VSA result. It uploads the raw VSA report even when the live command returns a nonzero status. A diagnostic step in the same read-only job creates the Markdown summary and a sanitized snapshot. Idle runs check coverage only. A separate archive job runs only for scheduled or manual trusted runs and writes snapshots to the `vsa-history` branch with `contents: write`.
 
-The Live job that executes community JavaScript has `contents: read` and receives no history write credential. Pull request runs do not write the history branch. The archive stores snapshots for 90 days and uses the VSA run ID as an idempotency key.
+The Live job that executes community JavaScript has `contents: read` and receives no history write credential. Pull request runs do not write the history branch. The archive stores snapshots for 90 days and uses the run ID and attempt number as the snapshot key. Focused runs only compare the selected sources with their latest compatible observations. Full runs also identify removed entries.
 
 ## Stored data
 

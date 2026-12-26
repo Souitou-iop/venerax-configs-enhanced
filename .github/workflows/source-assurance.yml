@@ -1,18 +1,13 @@
 name: Source Assurance (VSA)
 
+on:
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
 concurrency:
   group: vsa-live-${{ github.ref }}
   cancel-in-progress: false
-
-# Layer 2 真实漫画源 JS 验收: live 路径通过基于 venera_core 的薄 Dart runner(内部 QuickJS 运行时)执行仓库源文件,
-# 完成 加载→搜索/探索→详情→章节→图片字节 全链路; 图片阶段调用 onImageLoad 动态头取图。
-# Diagnose 读取原始报告生成历史对比摘要, 归档 job 写入 vsa-history; 两者不改变严格验收状态。
-# 与 Layer 1 网站健康探针(health-check.yml)互相独立: Layer 1 绿灯不继承为 Layer 2 通过。
-on:
-  schedule:
-    # 每日 03:30 UTC(北京时间 11:30), 与健康探针(00:15/12:15 UTC)错开
-    - cron: '30 3 * * *'
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,153 +15,140 @@ permissions:
 jobs:
   assure:
     runs-on: ubuntu-latest
+    outputs:
+      snapshot: ${{ steps.snapshot.outputs.ready }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-
-      - name: Install driver dependencies
-        run: pip install pyyaml
-
-      - name: Set up Dart SDK
-        uses: dart-lang/setup-dart@v1
-
-      - name: Build VSA Dart runner (全链路验收执行器, onImageLoad 动态头取图)
-        run: |
-          cd scripts/vsa_dart
-          dart pub get
-          dart build cli --target bin/vsa_runner.dart --output /tmp/vsa_runner
-          echo "runner_build_id=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
-          test -x /tmp/vsa_runner/bundle/bin/vsa_runner
-
-      - name: Coverage check (全源纳管, 无静默漏测)
+      - run: pip install pyyaml
+      - name: Check all source files and coverage even on idle days
         run: python scripts/source_assurance.py --check-coverage --output /tmp/vsa_out
 
-      - name: Run VSA live acceptance (strict, 全链路 runner 化)
-        id: live
+      - name: Read sanitized snapshots
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python scripts/source_assurance.py --all \
+          mkdir -p /tmp/vsa_history/snapshots
+          if gh api "repos/$GITHUB_REPOSITORY/branches?per_page=100" --jq '.[].name' > /tmp/branches; then
+            if grep -qx vsa-history /tmp/branches; then
+              set -o pipefail
+              gh api "repos/$GITHUB_REPOSITORY/tarball/vsa-history" |
+                tar -xz -C /tmp/vsa_history --strip-components=1
+            fi
+          else
+            exit 1
+          fi
+      - name: Read recent site failures when available
+        uses: actions/cache/restore@v4
+        with:
+          path: work/e2e_run/probe_state.json
+          key: vsa-site-state-v1-${{ github.run_id }}
+          restore-keys: vsa-site-state-v1-
+      - name: Select weekly full run or daily follow-up
+        id: plan
+        run: |
+          args=()
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then args+=(--full); fi
+          python -m scripts.vsa.schedule --history-dir /tmp/vsa_history/snapshots "${args[@]}"
+      - uses: dart-lang/setup-dart@v1
+        if: steps.plan.outputs.mode != 'idle'
+      - name: Build Dart runner
+        if: steps.plan.outputs.mode != 'idle'
+        working-directory: scripts/vsa_dart
+        run: |
+          dart pub get
+          dart build cli --target bin/vsa_runner.dart --output /tmp/vsa_runner
+          test -x /tmp/vsa_runner/bundle/bin/vsa_runner
+      - name: Strict live acceptance
+        id: live
+        if: steps.plan.outputs.mode != 'idle'
+        env:
+          MODE: ${{ steps.plan.outputs.mode }}
+          KEYS: ${{ steps.plan.outputs.keys }}
+        run: |
+          case "$MODE" in
+            full) args=(--all) ;;
+            focused) args=(--sources "${KEYS:?missing source keys}") ;;
+            *) exit 2 ;;
+          esac
+          python scripts/source_assurance.py "${args[@]}" \
             --runner /tmp/vsa_runner/bundle/bin/vsa_runner \
-            --data-dir /tmp/vsa_data \
-            --output /tmp/vsa_out
+            --data-dir /tmp/vsa_data --output /tmp/vsa_out
 
-      - name: Upload VSA report artifacts
+      # Keep the live step's exit code. Diagnostics and archiving must also run after failure.
+      - name: Compare observations and prepare one sanitized snapshot
+        if: "!cancelled() && (steps.live.outcome == 'success' || steps.live.outcome == 'failure')"
+        id: snapshot
+        run: |
+          report=$(find /tmp/vsa_out -name 'vsa-live-*.json' -print -quit)
+          test -n "$report" || { echo "::error::VSA 未生成报告，请检查执行环境"; exit 2; }
+          run_key="${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}"
+          python scripts/source_assurance.py --diagnose --report "$report" \
+            --history-dir /tmp/vsa_history/snapshots --run-id "$run_key" --output /tmp/vsa_diagnose
+          mkdir /tmp/vsa_snapshot
+          cp "/tmp/vsa_history/snapshots/$run_key.json" /tmp/vsa_snapshot/
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: "!cancelled() && steps.snapshot.outputs.ready == 'true'"
+        with:
+          name: vsa-snapshot
+          path: /tmp/vsa_snapshot/
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: "!cancelled() && steps.snapshot.outputs.ready == 'true'"
+        with:
+          name: vsa-diagnose
+          path: /tmp/vsa_diagnose/
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
         if: always()
-        uses: actions/upload-artifact@v4
         with:
           name: vsa-reports
           path: /tmp/vsa_out/
           retention-days: 14
 
-      - name: Preserve strict VSA exit status
-        if: always()
-        run: |
-          if [ "${{ steps.live.outcome }}" = "failure" ]; then
-            exit 1
-          fi
-
-  diagnose:
-    if: always()
-    needs: assure
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 1
-
-      - name: Download VSA report artifact
-        uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          name: vsa-reports
-          path: /tmp/vsa_reports
-
-      - name: Read history branch
-        run: |
-          mkdir -p /tmp/vsa_history/snapshots
-          git fetch origin vsa-history || true
-          if git show-ref --verify --quiet refs/remotes/origin/vsa-history; then
-            git archive origin/vsa-history | tar -x -C /tmp/vsa_history
-          fi
-
-      - name: Generate Diagnose summary
-        id: diagnose
-        run: |
-          report=$(find /tmp/vsa_reports -type f -name 'vsa-live-*.json' -print -quit)
-          if [ -z "$report" ]; then
-            echo '没有有效 VSA JSON，无法生成 Diagnose 摘要。' >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          python scripts/source_assurance.py --diagnose \
-            --report "$report" \
-            --history-dir /tmp/vsa_history/snapshots \
-            --run-id "$GITHUB_RUN_ID" \
-            --prune-history-days 90 \
-            --output /tmp/vsa_diagnose
-
-      - name: Upload Diagnose artifacts
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: vsa-diagnose
-          path: |
-            /tmp/vsa_diagnose/
-            /tmp/vsa_history/snapshots/
-          retention-days: 14
-
   archive-history:
-    if: always() && github.event_name != 'pull_request' && needs.diagnose.result != 'cancelled'
-    needs: diagnose
+    needs: assure
+    if: "!cancelled() && github.ref == 'refs/heads/main' && needs.assure.outputs.snapshot == 'true'"
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           fetch-depth: 1
-
-      - name: Download Diagnose artifacts
-        uses: actions/download-artifact@v4
-        continue-on-error: true
+      - uses: actions/download-artifact@v4
         with:
-          name: vsa-diagnose
-          path: /tmp/vsa_diagnose
-
-      - name: Archive sanitized history
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: vsa-snapshot
+          path: /tmp/incoming
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Keep only the last 90 days of snapshots on vsa-history
         run: |
-          set -euo pipefail
-          snapshot=$(find /tmp/vsa_diagnose -type f -path '*/snapshots/*.json' -print -quit)
-          if [ -z "$snapshot" ]; then
-            echo '没有可归档的脱敏历史快照。'
-            exit 0
-          fi
-          rm -rf /tmp/vsa-history-repo
-          if git ls-remote --exit-code origin refs/heads/vsa-history >/dev/null 2>&1; then
-            git clone --depth=1 --branch vsa-history "https://x-access-token:${GITHUB_TOKEN}@${GITHUB_SERVER_URL#https://}/${GITHUB_REPOSITORY}.git" /tmp/vsa-history-repo
+          pip install pyyaml
+          git ls-remote --heads origin refs/heads/vsa-history > /tmp/history-ref
+          if test -s /tmp/history-ref; then
+            git fetch --depth=1 origin refs/heads/vsa-history
+            git worktree add --detach /tmp/archive FETCH_HEAD
           else
-            mkdir -p /tmp/vsa-history-repo
-            git -C /tmp/vsa-history-repo init
-            git -C /tmp/vsa-history-repo remote add origin "https://x-access-token:${GITHUB_TOKEN}@${GITHUB_SERVER_URL#https://}/${GITHUB_REPOSITORY}.git"
-            git -C /tmp/vsa-history-repo checkout --orphan vsa-history
+            git worktree add --orphan -b vsa-history /tmp/archive
           fi
-          mkdir -p /tmp/vsa-history-repo/snapshots
-          cp /tmp/vsa_diagnose/*/snapshots/*.json /tmp/vsa-history-repo/snapshots/ 2>/dev/null || cp "$snapshot" /tmp/vsa-history-repo/snapshots/
-          git -C /tmp/vsa-history-repo config user.name 'github-actions[bot]'
-          git -C /tmp/vsa-history-repo config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git -C /tmp/vsa-history-repo add snapshots
-          if git -C /tmp/vsa-history-repo diff --cached --quiet; then
-            echo '历史没有新增内容。'
-            exit 0
-          fi
-          git -C /tmp/vsa-history-repo commit -m "chore: archive VSA Diagnose history"
-          git -C /tmp/vsa-history-repo push origin HEAD:vsa-history
+          mkdir -p /tmp/archive/snapshots
+          cp /tmp/incoming/*.json /tmp/archive/snapshots/
+          PYTHONPATH=scripts python - <<'PY'
+          from pathlib import Path
+          from vsa.diagnose_history import prune_history
+          print("Expired snapshots:", prune_history(Path("/tmp/archive/snapshots"), 90))
+          PY
+          cd /tmp/archive
+          git add --all -- snapshots
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'chore: archive VSA Diagnose history'
+          git push origin HEAD:refs/heads/vsa-history

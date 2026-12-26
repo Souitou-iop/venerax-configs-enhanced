@@ -2,7 +2,7 @@
 class YKMHSource extends ComicSource {
     name = "优酷漫画"
     key = "ykmh"
-    version = "1.0.2"
+    version = "1.0.3"
     minAppVersion = "1.4.0"
     url = "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/ykmh.js"
 
@@ -11,7 +11,21 @@ class YKMHSource extends ComicSource {
     }
 
     static async fetchPage(url, headers) {
-        let res = await Network.get(url, headers);
+        // 网关临时故障仅重试一次。登录、限流等响应不走该重试分支。
+        let res;
+        try {
+            res = await Network.get(url, headers);
+        } catch (error) {
+            if (!/connection (reset|closed)|unexpected eof/i.test(String(error))) throw error;
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            return Network.get(url, headers);
+        }
+        if ([502, 503, 504, 520, 522, 524].includes(res.status)) {
+            await new Promise(resolve => setTimeout(resolve, 1000));
+            res = await Network.get(url, headers);
+            if (res.status >= 500) throw new Error(`优酷漫画站点暂时无法响应（HTTP ${res.status}），请稍后重试`);
+            return res;
+        }
         // 站点冷启动常先回 403 + Set-Cookie + window.location.href 刷新页，重试一次带出 cookie
         if (res.status === 403 && typeof res.body === 'string' && res.body.indexOf('window.location.href') !== -1) {
             res = await Network.get(url, headers);
