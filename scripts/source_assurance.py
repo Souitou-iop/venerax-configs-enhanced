@@ -536,7 +536,7 @@ def main():
             results = run_live(args, rt, cfg, index, runner_ctx)
     except VsaRuntimeError as e:
         print(f"💥 框架 ERROR: {e}", file=sys.stderr)
-        meta = {"time": datetime.datetime.now().isoformat(), "mode": mode, "platform": platform.platform(),
+        meta = {"time": datetime.datetime.now(datetime.timezone.utc).isoformat(), "mode": mode, "platform": platform.platform(),
                 "runtime": str(args.runtime), "framework_error": str(e), "schema_version": 2}
         report = build_report(meta, results, checks=checks or None)
         write_json(report, out_dir / f"vsa-{mode}-{ts}.json")
@@ -551,8 +551,9 @@ def main():
     config_hash = hashlib.sha256(config_path.read_bytes()).hexdigest()[:16] if config_path.is_file() else "missing"
     meta = {
         "schema_version": 2,
-        "time": datetime.datetime.now().isoformat(),
+        "time": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "mode": mode,
+        "scope": "full" if args.all else "focused",
         "platform": platform.platform(),
         "runtime": rt.version,
         "runtime_path": str(rt.binary),

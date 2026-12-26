@@ -128,10 +128,27 @@ Runner 按 `venera_core` 的实际类型执行接口。`loadPage` 与 `loadNext`
 
 | 工作流 | 触发 | 内容 |
 |---|---|---|
-| `source-assurance.yml` | 每日 03:30 UTC + 手动 | 构建 Dart runner + 覆盖率门槛 + 严格模式全量验收 + Diagnose 摘要/归档;原始与 Diagnose Artifact 留存 14 天, 脱敏历史快照留存 90 天 |
+| `source-assurance.yml` | 每日 03:30 UTC 选源，手动全量 | 始终执行覆盖率检查，有目标才构建运行时。报告留存 14 天，脱敏快照保留 90 天 |
 | `pr-source-validate.yml` | Pull Request | 固定 commit 构建 venera_cli + Dart runner;加载级校验 + **覆盖率门槛** + 离线负向回归(确定性, 不依赖第三方站点);权限 contents:read, 不写历史分支 |
 
 运行时/runner 构建来源 commit 写入报告 meta(`runtime_build_id`/`runner_build_id`), 保证结果可复现。PR 自检的 venera_cli 由 `VSA_CLI_PIN`/`scripts/vsa/RUNTIME_PIN` 固定;live runner 的 venera_core 由 `scripts/vsa_dart/pubspec.lock` 锁定。升级为人工流程。
+
+## 日常维护
+
+1. 网站巡检仍按 UTC 00:15 和 12:15 在两个网络检查。定时任务使用 `--light`，将 nhentai、hitomi、wnacg、zaimanhua、manhuaren、ccc 的正文验收主要交给 VSA。首次发现异常或未销单时，下一轮仍检查正文。手动运行可复核全部深度探针。网站入口通过不代表正文通过。
+2. 每周日开始新周期。本周没有相同运行时和测试配置的全量快照时，下一次计划任务自动补跑全量。手动触发也会全量执行。首次部署、配置或运行时版本改变会重建基线。
+3. 日常按每个源的脚本内容和最近实际验收结果选源。网站状态缓存只提供额外的复查线索，超过 36 小时就忽略。连续两次受限后等下次全量检查，同一版本、同一错误连续出现三次后，间隔三天再测。脚本变更优先。没有目标时仍检查正式目录和配置，不构建 Dart 运行器。
+4. 原始报告保留严格退出码。摘要和 Actions 标注分别列出新增失败、连续两次失败、故障变化、执行器异常和严格正文恢复。相同故障此后只保留在报告中。未测试的源不会归为恢复或下架。GitHub 自身的任务失败邮件仍受个人通知设置控制。
+5. 归档仅将当前运行的脱敏快照交给独立写入任务，按采集时间清理分支最新目录中超过 90 天的快照，不改写 Git 提交历史。
+
+本地预览选源和社区报告可使用下列命令。第一条只读本地快照，第二条通过已登录的 GitHub CLI 读取公开索引，默认不发消息。
+
+```sh
+python -m scripts.vsa.schedule --history-dir work/vsa/history/snapshots
+python scripts/track_community_updates.py
+```
+
+社区机器人读取默认分支，不按 main 或 master 猜测。跨维护者的版本号只用于人工筛查。已下架源和同站别名由 `scripts/track_community_updates.py` 中的 RETIRED 和 ALIASES 管理。候选优先考察免费正文范围，登录要求单列。公开索引的名称、标识及版本以隐藏标记保存在机器人自己的报告正文，供读取失败时沿用。首次运行将迁移旧机器人报告，历史评论保留。所有仓库都不可读时直接报错，不覆盖旧报告。
 
 ## 为新源添加验收配置
 

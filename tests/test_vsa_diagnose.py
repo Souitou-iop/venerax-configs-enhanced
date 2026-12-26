@@ -183,5 +183,49 @@ class DiagnoseTests(unittest.TestCase):
         self.assertEqual(res.json["data"]["chapters"], {"1": "ch1"})
 
 
+class FocusedHistoryTests(unittest.TestCase):
+    def test_baseline_includes_latest_result_for_each_selected_key(self):
+        full = report()
+        full["results"].append(dict(full["results"][0], key="second"))
+        partial = report(state="FAIL", stage="image")
+        partial["meta"].update(scope="focused", time="2026-11-16T01:00:00Z")
+        history = [snapshot_report(full, "1"), snapshot_report(partial, "2")]
+        current = report()
+        current["meta"].update(scope="focused", time="2026-11-17T01:00:00Z")
+        current["results"][0]["key"] = "second"
+        result = diagnose(current, select_baseline(current, history), history)
+        self.assertEqual(len(result["events"]), 1)
+        self.assertEqual(result["events"][0]["event"], "NO_CHANGE")
+        self.assertFalse(result["events"][0]["diff"]["source_sha_changed"])
+        current["results"][0]["key"] = "demo"
+        result = diagnose(current, select_baseline(current, history), history)
+        self.assertEqual(result["events"][0]["notice"], "RECOVERED")
+        self.assertEqual(len(result["events"]), 1)
+
+    def test_latest_baseline_uses_instant_not_local_clock(self):
+        earlier = report()
+        earlier["meta"]["time"] = "2026-12-26T13:00:00+08:00"
+        later = report(state="FAIL")
+        later["meta"]["time"] = "2026-12-26T06:00:00Z"
+        current = report()
+        current["meta"]["time"] = "2026-12-26T06:30:00Z"
+        history = [snapshot_report(earlier), snapshot_report(later)]
+        selected = select_baseline(current, history)
+        self.assertEqual(selected["results"][0]["state"], "FAIL")
+
+    def test_changes_alert_once_and_keep_raw_result(self):
+        history = []
+        for i, (state, notice) in enumerate([
+            ("PASS", ""), ("FAIL", "NEW_FAILURE"), ("FAIL", "CONFIRMED_FAILURE"),
+            ("FAIL", ""), ("ERROR", "RUNNER_ERROR"), ("ERROR", ""), ("PASS", "RECOVERED"),
+        ]):
+            current = report(state=state)
+            current["meta"]["time"] = f"2026-11-{i+10}T01:00:00Z"
+            result = diagnose(current, select_baseline(current, history), history)
+            self.assertEqual(result["events"][0]["notice"], notice)
+            self.assertEqual(result["events"][0]["observed"]["state"], state)
+            history.append(snapshot_report(current, str(i)))
+
+
 if __name__ == "__main__":
     unittest.main()

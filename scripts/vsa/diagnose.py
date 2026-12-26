@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -134,7 +135,7 @@ def normalize_source(result: dict) -> dict:
         "key": _short(result.get("key"), 100),
         "name": _short(result.get("name"), 160),
         "version": _short(result.get("version"), 80),
-        "source_sha256": _short(result.get("js_sha256"), 128),
+        "source_sha256": _short(result.get("js_sha256") or result.get("source_sha256"), 128),
         "state": _short(result.get("state"), 30),
         "error_code": _short(result.get("error_code"), 100),
         "verification_level": _short(result.get("verification_level"), 60),
@@ -273,13 +274,49 @@ def _is_intermittent(current: dict, history: list[dict] | None) -> bool:
     return len(states) >= 4 and states.count(STATE_PASS) >= 2 and states.count(STATE_FAIL) >= 2
 
 
+def captured_at(record: dict) -> datetime | None:
+    try:
+        value = datetime.fromisoformat(record["captured_at"].replace("Z", "+00:00"))
+    except (AttributeError, KeyError, TypeError, ValueError):
+        return None
+    return value.astimezone(timezone.utc) if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+def observation_order(record):
+    return (captured_at(record) or datetime.min.replace(tzinfo=timezone.utc),
+            str(record.get("run_id", "")))
+
+
+def change_notice(current, previous, history, comparable):
+    """Highlight transitions, never change the verdict of the underlying test."""
+    state = current["state"]
+    before = previous.get("state") if previous and comparable else None
+    if state == STATE_ERROR:
+        return "RUNNER_ERROR" if before != state or _signature(previous) != _signature(current) else ""
+    if state == STATE_FAIL:
+        if before != state:
+            return "NEW_FAILURE" if before == STATE_PASS else "OBSERVED_FAILURE"
+        if _signature(previous) != _signature(current):
+            return "FAILURE_CHANGED"
+        # Emit the first confirmation only. A skipped run is not an observation.
+        prior = [src for record in history for src in record.get("sources", [])
+                 if src.get("key") == current["key"]]
+        if len(prior) < 2 or _signature(prior[-2]) != _signature(current):
+            return "CONFIRMED_FAILURE"
+    if before in (STATE_ERROR, STATE_FAIL) and _strict_pass(current):
+        return "RECOVERED"
+    return ""
+
+
 def diagnose(current_report: dict, baseline: dict | None = None,
              history: list[dict] | None = None) -> dict:
     current = normalize_report(current_report)
     history = [
         record for record in (history or [])
         if record.get("report_hash") != current.get("report_hash")
+        and (not record.get("context") or compare_context(current, record).comparable)
     ]
+    history.sort(key=observation_order)
     if baseline and baseline.get("schema_version") == 2:
         baseline = normalize_report(baseline)
     comparison = compare_context(current, baseline) if baseline else Comparison(False, "没有历史基线")
@@ -288,7 +325,7 @@ def diagnose(current_report: dict, baseline: dict | None = None,
     for key, source in current["sources"].items():
         previous = baseline_sources.get(key)
         event, reason = _event(source, previous, comparison)
-        if event not in ("FIRST_OBSERVATION", "NOT_COMPARABLE") and _is_intermittent(source, history):
+        if event in ("NEW_FAILURE", "PERSISTENT_FAILURE") and _is_intermittent(source, history):
             event = "INTERMITTENT"
             reason = "至少四次历史记录中出现多次 PASS 与 FAIL"
         diagnosis = _diagnosis(source)
@@ -298,6 +335,7 @@ def diagnose(current_report: dict, baseline: dict | None = None,
             "source_key": key,
             "source_name": source.get("name", ""),
             "event": event,
+            "notice": change_notice(source, previous, history, comparison.comparable),
             "comparable": comparison.comparable if previous else False,
             "comparison_reason": reason,
             "observed": {
@@ -322,7 +360,7 @@ def diagnose(current_report: dict, baseline: dict | None = None,
             },
         })
     for key, previous in baseline_sources.items():
-        if key in current["sources"]:
+        if key in current["sources"] or current_report.get("meta", {}).get("scope") == "focused":
             continue
         events.append({
             "source_key": key,

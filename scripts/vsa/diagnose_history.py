@@ -2,14 +2,16 @@
 from __future__ import annotations
 
 import json
-import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .diagnose import (
     DIAGNOSE_HISTORY_SCHEMA_VERSION,
     DiagnoseInputError,
+    compare_context,
     normalize_report,
-    platform_family,
+    observation_order,
+    captured_at,
 )
 
 
@@ -24,6 +26,7 @@ def snapshot_report(report: dict, run_id: str | None = None) -> dict:
         "captured_at": normalized["time"],
         "context": meta,
         "complete": normalized["complete"],
+        "scope": report.get("meta", {}).get("scope", "full"),
         "source_count": len(normalized["sources"]),
         "sources": list(normalized["sources"].values()),
     }
@@ -55,9 +58,15 @@ def load_history(history_dir: Path) -> list[dict]:
     for path in sorted(history_dir.glob("*.json")):
         try:
             record = json.loads(path.read_text(encoding="utf-8"))
-            if record.get("diagnose_history_schema_version") != DIAGNOSE_HISTORY_SCHEMA_VERSION:
+            if (not isinstance(record, dict) or
+                    record.get("diagnose_history_schema_version") != DIAGNOSE_HISTORY_SCHEMA_VERSION):
                 continue
-            if isinstance(record.get("sources"), list) and isinstance(record.get("context"), dict):
+            rows = record.get("sources")
+            if (isinstance(rows, list) and rows and isinstance(record.get("context"), dict)
+                    and all(isinstance(row, dict) and isinstance(row.get("key"), str)
+                            and row["key"] and isinstance(row.get("state"), str) for row in rows)
+                    and len({row["key"] for row in rows}) == record.get("source_count") == len(rows)
+                    and captured_at(record)):
                 records.append(record)
         except (OSError, json.JSONDecodeError):
             continue
@@ -65,16 +74,21 @@ def load_history(history_dir: Path) -> list[dict]:
 
 
 def prune_history(history_dir: Path, days: int = 90) -> int:
-    cutoff = time.time() - days * 86400
+    cutoff = datetime.now(timezone.utc) - timedelta(days=days)
     removed = 0
     if not history_dir.exists():
         return removed
     for path in history_dir.glob("*.json"):
         try:
-            if path.stat().st_mtime < cutoff:
+            record = json.loads(path.read_text(encoding="utf-8"))
+            if (not isinstance(record, dict) or
+                    record.get("diagnose_history_schema_version") != DIAGNOSE_HISTORY_SCHEMA_VERSION):
+                continue
+            when = captured_at(record)
+            if record.get("run_id") == path.stem and when and when < cutoff:
                 path.unlink()
                 removed += 1
-        except OSError:
+        except (OSError, ValueError):
             continue
     return removed
 
@@ -89,25 +103,25 @@ def history_as_report(record: dict) -> dict:
 
 def select_baseline(current_report: dict, history: list[dict]) -> dict | None:
     current = normalize_report(current_report)
-    current_context = current["context"]
     candidates = []
     for record in history:
         if record.get("report_hash") == current["report_hash"]:
             continue
-        context = record.get("context") or {}
-        if context.get("mode") != current_context.get("mode"):
-            continue
-        if context.get("runtime_build_id") != current_context.get("runtime_build_id"):
-            continue
-        if context.get("config_hash") != current_context.get("config_hash"):
-            continue
-        current_platform = current_context.get("platform_family") or current_context.get("platform")
-        candidate_platform = context.get("platform_family") or context.get("platform")
-        if platform_family(candidate_platform) != platform_family(current_platform):
+        if not record.get("complete") or not compare_context(current, record).comparable:
             continue
         candidates.append(record)
     if not candidates:
         return None
-    candidates.sort(key=lambda item: (item.get("captured_at") or "", item.get("run_id") or ""), reverse=True)
-    record = candidates[0]
-    return history_as_report(record)
+    candidates.sort(key=observation_order, reverse=True)
+    # A focused run says nothing about sources it did not test. Keep the latest
+    # compatible observation per key, stopping at the last catalog-wide run.
+    selected = {}
+    focused = current_report.get("meta", {}).get("scope") == "focused"
+    for record in candidates:
+        for source in record["sources"]:
+            key = source["key"]
+            if not focused or key in current["sources"]:
+                selected.setdefault(key, source)
+        if record.get("scope", "full") == "full":
+            break
+    return history_as_report({**candidates[0], "sources": list(selected.values())})
