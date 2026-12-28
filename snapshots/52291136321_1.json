@@ -1,0 +1,314 @@
+{
+  "diagnose_history_schema_version": 1,
+  "run_id": "52291136321_1",
+  "report_hash": "aa944b95680edd851b761333564ade2b66573e8de80c0c6e5695ada5d27576ac",
+  "captured_at": "2026-12-28T12:06:15.671879+00:00",
+  "context": {
+    "mode": "live",
+    "strict": true,
+    "runtime_build_id": "f1fab426874311a0b355473082c16582e6861a25",
+    "runner_build_id": "e02fc782e98aabdeaad3c3b188a55c853f65f2d7",
+    "config_hash": "562d803031a22489",
+    "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+    "platform_family": "linux-x86_64",
+    "environment_id": "",
+    "source_commit": "e02fc782e98aabdeaad3c3b188a55c853f65f2d7"
+  },
+  "complete": true,
+  "scope": "focused",
+  "source_count": 6,
+  "sources": [
+    {
+      "key": "baozi",
+      "name": "包子漫画",
+      "version": "1.1.9",
+      "source_sha256": "5be0bab82e4ec66240213d50c6f7c6529f1ef930d3585861a0e3a7198d81314d",
+      "state": "BLOCKED",
+      "error_code": "NETWORK_STATUS_BLOCKED",
+      "verification_level": "metadata_only",
+      "evidence": {
+        "confidence": "medium",
+        "error_origin": "source",
+        "evidence_type": "http_status",
+        "expected_environment_constraint": true,
+        "http_status": 403,
+        "suspected_cause": "uncertain"
+      },
+      "first_failed_stage": "search",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "BLOCKED",
+          "error_code": "NETWORK_STATUS_BLOCKED",
+          "evidence": {
+            "confidence": "medium",
+            "error_origin": "source",
+            "evidence_type": "http_status",
+            "expected_environment_constraint": true,
+            "http_status": 403,
+            "suspected_cause": "uncertain"
+          }
+        }
+      ]
+    },
+    {
+      "key": "picacg",
+      "name": "Picacg",
+      "version": "1.0.10",
+      "source_sha256": "526b926695fbda5a96fbe7166a0d13470c106f2d01dbf86d4ef8a730c2783ae6",
+      "state": "BLOCKED",
+      "error_code": "AUTH_REQUIRED",
+      "verification_level": "metadata_only",
+      "evidence": {
+        "confidence": "high",
+        "error_origin": "source",
+        "evidence_type": "auth",
+        "marker": "not logged in",
+        "suspected_cause": "auth_required"
+      },
+      "first_failed_stage": "search",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "BLOCKED",
+          "error_code": "AUTH_REQUIRED",
+          "evidence": {
+            "confidence": "high",
+            "error_origin": "source",
+            "evidence_type": "auth",
+            "marker": "not logged in",
+            "suspected_cause": "auth_required"
+          }
+        }
+      ]
+    },
+    {
+      "key": "wmanhua",
+      "name": "W漫画",
+      "version": "1.0.5",
+      "source_sha256": "2933291187b25d288081cca9f68c43bda4be3f50f46c0d5096079ab40e81d794",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "9",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "9",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    },
+    {
+      "key": "rawkuma",
+      "name": "Rawkuma",
+      "version": "1.0.0",
+      "source_sha256": "74677d419658248964b32fdabc71a0ea3aaa1bef500d3d75189a102914afdc8b",
+      "state": "BLOCKED",
+      "error_code": "NETWORK_STATUS_BLOCKED",
+      "verification_level": "metadata_only",
+      "evidence": {
+        "confidence": "medium",
+        "error_origin": "source",
+        "evidence_type": "http_status",
+        "expected_environment_constraint": true,
+        "http_status": 403,
+        "suspected_cause": "uncertain"
+      },
+      "first_failed_stage": "search",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "BLOCKED",
+          "error_code": "NETWORK_STATUS_BLOCKED",
+          "evidence": {
+            "confidence": "medium",
+            "error_origin": "source",
+            "evidence_type": "http_status",
+            "expected_environment_constraint": true,
+            "http_status": 403,
+            "suspected_cause": "uncertain"
+          }
+        }
+      ]
+    },
+    {
+      "key": "goda",
+      "name": "GoDa漫画",
+      "version": "1.2.1",
+      "source_sha256": "2ea20c673a7f421131cb7013f7daa0df0ba2aa88ffc01d7b72b1271c5e496232",
+      "state": "BLOCKED",
+      "error_code": "NETWORK_STATUS_BLOCKED",
+      "verification_level": "metadata_only",
+      "evidence": {
+        "confidence": "medium",
+        "error_origin": "source",
+        "evidence_type": "http_status",
+        "expected_environment_constraint": true,
+        "http_status": 403,
+        "suspected_cause": "uncertain"
+      },
+      "first_failed_stage": "search",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "BLOCKED",
+          "error_code": "NETWORK_STATUS_BLOCKED",
+          "evidence": {
+            "confidence": "medium",
+            "error_origin": "source",
+            "evidence_type": "http_status",
+            "expected_environment_constraint": true,
+            "http_status": 403,
+            "suspected_cause": "uncertain"
+          }
+        }
+      ]
+    },
+    {
+      "key": "cycomic",
+      "name": "次元漫画",
+      "version": "1.0.1",
+      "source_sha256": "a8a490b60f167b9ed914e6441be601f3f6fd0574254b88ad50dc7d662edcb000",
+      "state": "BLOCKED",
+      "error_code": "NETWORK_STATUS_BLOCKED",
+      "verification_level": "metadata_only",
+      "evidence": {
+        "confidence": "medium",
+        "error_origin": "source",
+        "evidence_type": "http_status",
+        "expected_environment_constraint": true,
+        "http_status": 403,
+        "suspected_cause": "uncertain"
+      },
+      "first_failed_stage": "search",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "BLOCKED",
+          "error_code": "NETWORK_STATUS_BLOCKED",
+          "evidence": {
+            "confidence": "medium",
+            "error_origin": "source",
+            "evidence_type": "http_status",
+            "expected_environment_constraint": true,
+            "http_status": 403,
+            "suspected_cause": "uncertain"
+          }
+        }
+      ]
+    }
+  ]
+}
