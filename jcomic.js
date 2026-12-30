@@ -19,11 +19,15 @@
  * (实测多部作品返回 404 NoSuchKey XML), 原可用的 images.jcomic.net S3 预签名 URL
  * 分别移至前 3 张图的 onerror="...this.src='...'" 与第 4 张起懒加载图的 data-fallback。
  * 优先提取 data-fallback / onerror 签名链并反转义 &amp;, 再兜底 data-src / src。
+ *
+ * 2026-12-31 改版: 阅读页图片不再带 jcomic-img class, 但有 images.jcomic.net 的
+ * 直链 (如 <img src="https://images.jcomic.net/...">)。loadEp 选择器放宽为
+ * img.jcomic-img, img[src*='jcomic'], 保留旧 class 匹配以兼容旧页面。
  */
 class Jcomic extends ComicSource {
   name = "JComic";
   key = "jcomic";
-  version = "1.1.1";
+  version = "1.1.2";
   minAppVersion = "1.0.0";
   url = "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/jcomic.js";
 
@@ -175,8 +179,9 @@ class Jcomic extends ComicSource {
       let images = [];
 
       // 2026-11 改版: 阅读页直接内联 S3 预签名直链 (src 或 data-src), 走 img.jcomic-img
+      // 2026-12-31 改版: 图片不再带 jcomic-img class, 放宽为匹配带 jcomic 的图片 src (images.jcomic.net)
       let document = new HtmlDocument(body);
-      for (let img of document.querySelectorAll("img.jcomic-img")) {
+      for (let img of document.querySelectorAll("img.jcomic-img, img[src*='jcomic']")) {
         let u = Jcomic.extractImageUrl(img);
         if (u && images.indexOf(u) === -1) images.push(u);
       }

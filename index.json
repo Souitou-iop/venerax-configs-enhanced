@@ -331,8 +331,8 @@
     "name": "JComic",
     "fileName": "jcomic.js",
     "key": "jcomic",
-    "version": "1.1.1",
-    "description": "单本画廊：阅读页/封面优先提取 data-fallback 与 onerror S3 预签名直链 + jcomic_access cookie 取图，保留 data-locked 兜底",
+    "version": "1.1.2",
+    "description": "单本画廊：阅读页选择器兼容无 jcomic-img class 的 jcomic 图片直链，优先提取 data-fallback 与 onerror S3 预签名直链 + jcomic_access cookie 取图，保留 data-locked 兜底",
     "url": "https://cdn.jsdelivr.net/gh/Souitou-iop/venerax-configs-enhanced@main/jcomic.js"
   },
   {

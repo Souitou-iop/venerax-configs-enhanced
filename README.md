@@ -125,7 +125,7 @@ https://raw.githubusercontent.com/Souitou-iop/venerax-configs-enhanced/main/inde
 | [hitomi.la](hitomi.js)<br>`hitomi` | `v2.0.2` | 免登录 | 部分图片使用 AVIF。设备能否显示还取决于解码支持。 |
 | [紳士漫畫](wnacg.js)<br>`wnacg` | `v2.0.3` | 免登录 | 支持移动版列表和排行。登录可能需要站点验证。 |
 | [H-Comic](hcomic.js)<br>`hcomic` | `v1.0.0` | 免登录 | 支持搜索和画廊列表。 |
-| [JComic](jcomic.js)<br>`jcomic` | `v1.1.1` | 免登录 | 图片地址有效期较短，旧章节加载失败时可重新打开。 |
+| [JComic](jcomic.js)<br>`jcomic` | `v1.1.2` | 免登录 | 图片地址有效期较短，旧章节加载失败时可重新打开。 |
 | [肉漫屋](roum27.js)<br>`roum27` | `v1.1.1` | 免登录 | 可配置访问域名。部分网络会返回缺少正文的页面。 |
 
 <a id="help"></a>

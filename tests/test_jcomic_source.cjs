@@ -66,11 +66,39 @@ assert.strictEqual(
 );
 
 // 4. onImageLoad and onThumbnailLoad both attach jcomic_access cookie
+// 5. loadEp selector also covers plain images.jcomic.net <img> without jcomic-img class
 (async () => {
   const inst = new Jcomic();
   const imgCfg = await inst.comic.onImageLoad('https://images.jcomic.net/a.jpg', 'id', 'id');
   const thumbCfg = await inst.comic.onThumbnailLoad('https://images.jcomic.net/a.jpg');
   assert.strictEqual(imgCfg.headers.Cookie, 'jcomic_access=verified_user');
   assert.strictEqual(thumbCfg.headers.Cookie, 'jcomic_access=verified_user');
+
+  let seenSelector = null;
+  context.HtmlDocument = class {
+    constructor(html) {
+      this.html = html;
+    }
+    querySelectorAll(selector) {
+      seenSelector = selector;
+      return [
+        {
+          attributes: {
+            src: 'https://images.jcomic.net/abc/1/009.jpg?X-Amz-Expires=60&amp;X-Amz-Signature=abc',
+          },
+        },
+      ];
+    }
+    dispose() {}
+  };
+  context.Network.get = async () => ({
+    status: 200,
+    body: '<html><body><img src="https://images.jcomic.net/abc/1/009.jpg?X-Amz-Expires=60&amp;X-Amz-Signature=abc"></body></html>',
+  });
+  const res = await inst.comic.loadEp('id', 'id');
+  assert.strictEqual(seenSelector, "img.jcomic-img, img[src*='jcomic']");
+  assert.deepStrictEqual(Array.from(res.images), [
+    'https://images.jcomic.net/abc/1/009.jpg?X-Amz-Expires=60&X-Amz-Signature=abc',
+  ]);
   console.log('test_jcomic_source.cjs passed');
 })();
