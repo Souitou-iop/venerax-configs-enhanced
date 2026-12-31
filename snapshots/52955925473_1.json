@@ -1,0 +1,91 @@
+{
+  "diagnose_history_schema_version": 1,
+  "run_id": "52955925473_1",
+  "report_hash": "d7c4ad416fe433412aaa8c068e8c92c4b522fa3d5703a79a93e5d977acbf14ff",
+  "captured_at": "2026-12-31T11:25:46.600763+00:00",
+  "context": {
+    "mode": "live",
+    "strict": true,
+    "runtime_build_id": "f1fab426874311a0b355473082c16582e6861a25",
+    "runner_build_id": "bc3137a865f73656520bcf2653f112b2324000b3",
+    "config_hash": "562d803031a22489",
+    "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+    "platform_family": "linux-x86_64",
+    "environment_id": "",
+    "source_commit": "bc3137a865f73656520bcf2653f112b2324000b3"
+  },
+  "complete": true,
+  "scope": "focused",
+  "source_count": 1,
+  "sources": [
+    {
+      "key": "jcomic",
+      "name": "JComic",
+      "version": "1.1.2",
+      "source_sha256": "6cfad14cace59e2f82cbbb7ed182b8a0feac3181dbb6b6adce5564e996a90612",
+      "state": "PASS",
+      "error_code": "",
+      "verification_level": "runtime_image_decoded",
+      "evidence": {
+        "counts": {
+          "images_requested": "2",
+          "images_available": "8",
+          "images_attempted": "2",
+          "images_verified": "2",
+          "decoded_image_count": "2",
+          "unsupported_decode_count": ""
+        },
+        "evidence_type": "image"
+      },
+      "first_failed_stage": "",
+      "stages": [
+        {
+          "stage": "load",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "metadata",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "search",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "info",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "pages",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {}
+        },
+        {
+          "stage": "image",
+          "state": "PASS",
+          "error_code": "",
+          "evidence": {
+            "counts": {
+              "images_requested": "2",
+              "images_available": "8",
+              "images_attempted": "2",
+              "images_verified": "2",
+              "decoded_image_count": "2",
+              "unsupported_decode_count": ""
+            },
+            "evidence_type": "image"
+          }
+        }
+      ]
+    }
+  ]
+}
